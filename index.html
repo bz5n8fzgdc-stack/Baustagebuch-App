@@ -153,6 +153,12 @@ main .actions{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .lang-btn{width:auto;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700}.lang-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .langlist{display:grid;gap:10px}.langlist .btn{text-align:left;display:flex;justify-content:space-between;align-items:center}.langlist .btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
 .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;color:var(--c);background:var(--surface2);background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.sig-wrap{border:1.5px solid var(--line);border-radius:10px;background:#fff;line-height:0;overflow:hidden}
+#sigcv{display:block;width:100%;height:auto;aspect-ratio:3/1;touch-action:none;cursor:crosshair}
+.rtbl{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 10px}.rtbl th,.rtbl td{padding:6px 8px;border-top:1px solid var(--line);text-align:left;vertical-align:top}.rtbl th{font-size:12px;color:var(--muted);text-transform:uppercase}
+.panel h3{margin:14px 0 4px;font:700 18px var(--font-d);text-transform:uppercase;letter-spacing:.04em}
 @media (prefers-reduced-motion:no-preference){.panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
 </style>
 
@@ -173,6 +179,7 @@ main .actions{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 <div class="sheet" id="sheet" hidden><div class="panel g" id="panel" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <input type="file" id="photoIn" accept="image/*" multiple hidden>
+<input type="file" id="bsIn" accept=".json,application/json" hidden>
 
 <script>(function(){
   var DB='baustellenbuch-offline',cache={},urls={},subs={},idb=null,ready=null;
@@ -486,7 +493,37 @@ const TR_ROWS=[
 ["Bericht konnte nicht gespeichert werden.","Raportul nu a putut fi salvat.","Rapor kaydedilemedi.","Raporti nuk mund të ruhej.","Izveštaj nije moguće sačuvati.","Izvješće nije moguće spremiti."],
 ["Verknüpfung gespeichert.","Scurtătură salvată.","Kısayol kaydedildi.","Shkurtorja u ruajt.","Prečica sačuvana.","Prečac spremljen."],
 ["Speichern nicht möglich.","Salvarea nu este posibilă.","Kaydetme mümkün değil.","Ruajtja nuk është e mundur.","Čuvanje nije moguće.","Spremanje nije moguće."],
-["Link kopiert","Link copiat","Bağlantı kopyalandı","Lidhja u kopjua","Link kopiran","Poveznica kopirana"]
+["Link kopiert","Link copiat","Bağlantı kopyalandı","Lidhja u kopjua","Link kopiran","Poveznica kopirana"],
+/* Leistung / Regie */
+["Abrechnung","Decontare","Faturalama","Llogaritja","Obračun","Obračun"],
+["Leistung","Pe cantitate (Leistung)","Metraj üzerinden (Leistung)","Sipas sasisë (Leistung)","Po učinku (Leistung)","Po učinku (Leistung)"],
+["Regie","Pe oră (Regie)","Saat üzerinden (Regie)","Me orë (Regie)","Po satu (Regie)","Po satu (Regie)"],
+["Regiebericht","Raport regie","Regi raporu","Raport regjie","Režijski izveštaj","Režijsko izvješće"],
+["Regieberichte","Rapoarte regie","Regi raporları","Raporte regjie","Režijski izveštaji","Režijska izvješća"],
+["Name des Bauherrn","Numele beneficiarului","İşverenin adı","Emri i investitorit","Ime investitora","Ime naručitelja"],
+["Unterschrift Bauherr","Semnătura beneficiarului","İşverenin imzası","Nënshkrimi i investitorit","Potpis investitora","Potpis naručitelja"],
+["Unterschrift löschen","Șterge semnătura","İmzayı sil","Fshi nënshkrimin","Obriši potpis","Obriši potpis"],
+["Unterschreiben und sperren","Semnează și blochează","İmzala ve kilitle","Nënshkruaj dhe kyç","Potpiši i zaključaj","Potpiši i zaključaj"],
+["Nach dem Unterschreiben kann nichts mehr geändert werden.","După semnare nu se mai poate modifica nimic.","İmzadan sonra hiçbir şey değiştirilemez.","Pas nënshkrimit nuk mund të ndryshohet më asgjë.","Posle potpisa ništa se više ne može menjati.","Nakon potpisa ništa se više ne može mijenjati."],
+["Bitte den Namen des Bauherrn eingeben.","Introdu numele beneficiarului.","İşverenin adını gir.","Shkruaj emrin e investitorit.","Unesi ime investitora.","Unesi ime naručitelja."],
+["Bitte unterschreiben lassen.","Cere semnătura.","Lütfen imzalat.","Kërko nënshkrimin.","Neka investitor potpiše.","Neka naručitelj potpiše."],
+["Regiebericht erstellen","Creează raport regie","Regi raporu oluştur","Krijo raport regjie","Napravi režijski izveštaj","Izradi režijsko izvješće"],
+["Unterschrieben","Semnat","İmzalandı","Nënshkruar","Potpisano","Potpisano"],
+["Kontrollnummer","Cod de control","Kontrol numarası","Numri i kontrollit","Kontrolni broj","Kontrolni broj"],
+["{n} Regie-Einträge ohne Unterschrift","{n} înregistrări regie nesemnate","İmzasız {n} regi kaydı","{n} regjistrime regjie pa nënshkrim","Nepotpisanih režijskih unosa: {n}","Nepotpisanih režijskih unosa: {n}"],
+["Gesperrt: Dieser Eintrag ist in einem unterschriebenen Regiebericht und kann nicht mehr geändert werden.","Blocat: această înregistrare face parte dintr-un raport regie semnat și nu mai poate fi modificată.","Kilitli: Bu kayıt imzalı bir regi raporunda ve artık değiştirilemez.","I kyçur: ky regjistrim është në një raport regjie të nënshkruar dhe nuk mund të ndryshohet më.","Zaključano: ovaj unos je u potpisanom režijskom izveštaju i više se ne može menjati.","Zaključano: ovaj unos je u potpisanom režijskom izvješću i više se ne može mijenjati."],
+["Regiebericht unterschrieben und gesperrt.","Raport regie semnat și blocat.","Regi raporu imzalandı ve kilitlendi.","Raporti i regjisë u nënshkrua dhe u kyç.","Režijski izveštaj potpisan i zaključan.","Režijsko izvješće potpisano i zaključano."],
+/* Paket und Baustelle teilen */
+["An Büro senden","Trimite la birou","Büroya gönder","Dërgo në zyrë","Pošalji u kancelariju","Pošalji u ured"],
+["Ein Paket mit Stunden, Aufmaß, Maschinen, Bericht, Regieberichten, Fotos und Skizzen. Danach z. B. per WhatsApp oder E-Mail ans Büro schicken.","Un pachet cu ore, măsurători, utilaje, raport, rapoarte regie, poze și schițe. Apoi trimite-l la birou, de ex. pe WhatsApp sau e-mail.","Saatler, metraj, makineler, rapor, regi raporları, fotoğraflar ve krokilerle bir paket. Sonra örn. WhatsApp veya e-posta ile büroya gönder.","Një paketë me orët, matjet, makinat, raportin, raportet e regjisë, fotot dhe skicat. Pastaj dërgoje në zyrë, p.sh. me WhatsApp ose e-mail.","Paket sa satima, izmerom, mašinama, izveštajem, režijskim izveštajima, slikama i skicama. Zatim ga pošalji u kancelariju, npr. preko WhatsAppa ili e-maila.","Paket sa satima, izmjerom, strojevima, izvješćem, režijskim izvješćima, fotografijama i skicama. Zatim ga pošalji u ured, npr. WhatsAppom ili e-mailom."],
+["Paket wird erstellt …","Se creează pachetul …","Paket oluşturuluyor …","Paketa po krijohet …","Paket se pravi …","Paket se izrađuje …"],
+["Paket bereit.","Pachet pregătit.","Paket hazır.","Paketa është gati.","Paket je spreman.","Paket je spreman."],
+["Paket teilen","Trimite pachetul","Paketi paylaş","Ndaj paketën","Podeli paket","Podijeli paket"],
+["Baustelle aus Datei laden","Încarcă șantierul din fișier","Şantiyeyi dosyadan yükle","Ngarko kantierin nga skedari","Učitaj gradilište iz fajla","Učitaj gradilište iz datoteke"],
+["Baustelle geladen.","Șantier încărcat.","Şantiye yüklendi.","Kantieri u ngarkua.","Gradilište učitano.","Gradilište učitano."],
+["Datei konnte nicht gelesen werden.","Fișierul nu a putut fi citit.","Dosya okunamadı.","Skedari nuk mund të lexohej.","Fajl nije moguće pročitati.","Datoteku nije moguće pročitati."],
+["Baustelle an Mitarbeiter senden","Trimite șantierul angajaților","Şantiyeyi çalışanlara gönder","Dërgo kantierin te punonjësit","Pošalji gradilište radnicima","Pošalji gradilište radnicima"],
+["Büro","Birou","Büro","Zyra","Kancelarija","Ured"]
 ];
 const TR={};TR_ROWS.forEach(r=>{TR[r[0]]=r});
 let LANG=(()=>{let v=null;try{v=localStorage.getItem('bb-lang')}catch(e){}return v&&(v==='de'||LI[v])?v:'de'})();
@@ -549,7 +586,7 @@ const lastv=()=>{try{return JSON.parse(ls.get('bb-last')||'{}')||{}}catch(e){ret
 const setLast=o=>ls.set('bb-last',JSON.stringify(Object.assign(lastv(),o)));
 
 /* ---------- Zustand ---------- */
-const S={baustellen:[],eintraege:[],skizzen:[],lv:[],lvf:'alle',lvArm:false,assets:null,assetsChecked:false,busyReport:false,stamm:{mitarbeiter:[],maschinen:[],material:[]},cur:ls.get('bb-cur'),tab:'aufmass',ready:{},slow:false,mode:'',dl:null};
+const S={baustellen:[],eintraege:[],skizzen:[],lv:[],regie:[],pack:null,busyPack:false,busyTr:false,lvf:'alle',lvArm:false,assets:null,assetsChecked:false,busyReport:false,stamm:{mitarbeiter:[],maschinen:[],material:[]},cur:ls.get('bb-cur'),tab:'aufmass',ready:{},slow:false,mode:'',dl:null};
 let store=null;
 const allReady=()=>!!(S.ready.b&&S.ready.e);
 const curBs=()=>S.baustellen.find(b=>b.id===S.cur)||S.baustellen.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','de'))[0]||null;
@@ -564,6 +601,33 @@ const machines=()=>{const l=MASCH.slice();(S.stamm.maschinen||[]).forEach(m=>{if
 const cloneStamm=()=>({mitarbeiter:(S.stamm.mitarbeiter||[]).slice(),maschinen:(S.stamm.maschinen||[]).slice(),material:(S.stamm.material||[]).slice()});
 const sysLabel=s=>LANG==='de'?s:t(SYSNAME[s]||s);
 const sumStd=l=>r2(l.reduce((a,e)=>a+(Number(e.std)||0),0));
+
+/* ---------- Leistung / Regie ---------- */
+const ABR=[['leistung','Leistung','var(--c-rw)'],['regie','Regie','var(--c-strom)']];
+const abrOf=(e,bs)=>e.abr||((bs||S.baustellen.find(b=>b.id===e.bsId)||{}).abr)||'leistung';
+const abrDE=a=>a==='regie'?'Regie':'Leistung';
+const abrBadge=a=>{const x=ABR.find(r=>r[0]===a)||ABR[0];return '<span class="badge" style="--c:'+x[2]+'"><i></i>'+esc(t(x[1]))+'</span>'};
+const abrFld=v=>'<div class="fld"><span class="lab">'+t('Abrechnung')+'</span><div class="chips" role="group" aria-label="'+t('Abrechnung')+'">'+ABR.map(x=>'<button type="button" class="chip" data-abr="'+x[0]+'" style="--c:'+x[2]+'" aria-pressed="'+(x[0]===v)+'"><i></i>'+esc(t(x[1]))+'</button>').join('')+'</div></div>';
+const readAbr=p=>{const c=p.querySelector('.chip[data-abr][aria-pressed="true"]');return c?c.dataset.abr:'leistung'};
+const defAbr=()=>{const b=curBs();return (b&&b.abr)||'leistung'};
+const signedIds=()=>{const s=new Set();S.regie.forEach(r=>(r.entryIds||[]).forEach(id=>s.add(id)));return s};
+const isLocked=id=>S.regie.some(r=>(r.entryIds||[]).indexOf(id)>=0);
+const regieEntries=bs=>S.eintraege.filter(e=>e.bsId===bs.id&&e.typ!=='foto'&&abrOf(e,bs)==='regie');
+const lvById=id=>id?S.lv.find(v=>v.id===id):null;
+const lvText=x=>x?(LANG!=='de'&&x.tr&&x.tr[LANG]&&(!x.trSrc||x.trSrc===x.text)?x.tr[LANG]:x.text):'';
+const dtDE=iso=>{try{return new Date(iso).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return iso||''}};
+const fmtHash=h=>String(h||'').slice(0,16).toUpperCase().replace(/(.{4})(?!$)/g,'$1-');
+const fnSafe=s=>String(s||'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,40);
+async function sha256(s){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h1=0x811c9dc5,h2=0x1b873593;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,16777619);h2=Math.imul(h2^c,2246822507)}return ((h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0')).repeat(4)}
+}
+const actText=(e,de)=>{
+  const x=lvById(e.lvId),pos=e.lvPos||(x&&x.pos)||'';
+  const lt=de?(e.lvTextDE||(x&&x.text)||''):(x?lvText(x):(e.lvTextDE||''));
+  const ta=de?noteDE(e,'taetigkeit'):(e.taetigkeit||'');
+  return [pos?'LV '+pos+(lt?' '+lt:''):'',ta].filter(Boolean).join(' – ');
+};
 
 /* ---------- Speicher: gemeinsame Datenablage, sonst lokal ---------- */
 function dbStore(db){
@@ -617,9 +681,9 @@ function view(bs){
   let h='';
   if(S.mode==='local')h+=note(t('Die gemeinsame Datenablage ist hier nicht verfügbar. Einträge bleiben nur in diesem Browser gespeichert.'));
   if(!allReady())return h+'<p class="empty">'+t('Daten werden geladen …')+'</p>'+(S.slow?note(t('Die Daten sind noch nicht erreichbar. Prüfe die Internetverbindung, die Anzeige kann veraltet sein.')):'');
-  if(!bs)return h+'<section class="empty"><h2>'+t('Noch keine Baustelle')+'</h2><p>'+t('Lege zuerst eine Baustelle an. Aufmaß, Stunden und Maschinen werden dann dieser Baustelle zugeordnet.')+'</p><button type="button" class="btn primary" data-act="new-bs">'+t('Baustelle anlegen')+'</button></section>';
+  if(!bs)return h+'<section class="empty"><h2>'+t('Noch keine Baustelle')+'</h2><p>'+t('Lege zuerst eine Baustelle an. Aufmaß, Stunden und Maschinen werden dann dieser Baustelle zugeordnet.')+'</p><div class="actions"><button type="button" class="btn primary" data-act="new-bs">'+t('Baustelle anlegen')+'</button><button type="button" class="btn" data-act="bs-load">'+t('Baustelle aus Datei laden')+'</button></div></section>';
   const info=[bs.auftraggeber,bs.art].filter(Boolean).map(esc).join(' · ');
-  h+='<p class="bsinfo"><b>'+esc(bs.name)+'</b>'+(info?' · '+info:'')+'</p>';
+  h+='<p class="bsinfo"><b>'+esc(bs.name)+'</b>'+(info?' · '+info:'')+' '+abrBadge(bs.abr||'leistung')+'</p>';
   if(S.tab==='auswertung')return h+auswertung(bs);
   if(S.tab==='lv')return h+lvView(bs);
   if(S.tab==='skizze')return h+sketchView(bs);
@@ -634,29 +698,35 @@ const EMPTY={
   skizze:'Noch keine Skizze. Tippe auf „+ Skizze“ und zeichne mit Finger oder Stift.',
   foto:'Noch keine Fotos. Tippe auf „+ Foto“ und mache ein Foto oder wähle eines aus.'
 };
+function regieHint(bs){
+  const n=regieEntries(bs).filter(e=>!isLocked(e.id)).length;
+  return n?'<div class="note"><b>'+t('{n} Regie-Einträge ohne Unterschrift',{n:n})+'</b><div class="actions"><button type="button" class="btn" data-act="goto-regie">'+t('Regiebericht erstellen')+'</button></div></div>':'';
+}
 function listView(typ,bs){
   const es=entries(typ,bs);
   if(!es.length)return '<p class="empty">'+t(EMPTY[typ])+'</p>';
+  const hint=typ==='foto'||typ==='skizze'?'':regieHint(bs);
   const groups=[];let last=null;
   es.forEach(e=>{if(!last||last.d!==e.datum){last={d:e.datum,items:[]};groups.push(last)}last.items.push(e)});
-  return groups.map(g=>{
+  return hint+groups.map(g=>{
     const sum=typ==='aufmass'?t(g.items.length===1?'{n} Position':'{n} Positionen',{n:g.items.length}):fmt(sumStd(g.items))+' '+t('Std');
     return '<section><h3 class="day"><span>'+esc(dateLabel(g.d))+'</span><span>'+sum+'</span></h3><ul class="list">'+g.items.map(e=>row(typ,e)).join('')+'</ul></section>';
   }).join('');
 }
 function row(typ,e){
   let title,sub,q,u;
+  const ab=(abrOf(e)==='regie'?abrBadge('regie'):'')+(isLocked(e.id)?'<span>🔒 '+t('Unterschrieben')+'</span>':'');
   if(typ==='aufmass'){
     title=esc(t(e.material))+(e.dn?' '+esc(dnLabel(e.dn,e.dn2)):'');
-    sub='<span class="sys" style="--c:var(--c-'+(SYSKEY[e.system]||'son')+')"><i></i>'+esc(sysLabel(e.system))+'</span>'+lvTag(e.lvId)+(e.notiz?'<span>'+esc(e.notiz)+'</span>':'');
+    sub=ab+'<span class="sys" style="--c:var(--c-'+(SYSKEY[e.system]||'son')+')"><i></i>'+esc(sysLabel(e.system))+'</span>'+lvTag(e.lvId)+(e.notiz?'<span>'+esc(e.notiz)+'</span>':'');
     q=fmt(e.menge);u=esc(t(e.einheit));
   }else if(typ==='stunden'){
     title=esc(e.person);
-    sub='<span>'+esc(e.von)+'–'+esc(e.bis)+'</span>'+(e.pause?'<span>'+t('Pause')+' '+esc(e.pause)+' min</span>':'')+(e.taetigkeit?'<span>'+esc(e.taetigkeit)+'</span>':'');
+    sub=ab+'<span>'+esc(e.von)+'–'+esc(e.bis)+'</span>'+(e.pause?'<span>'+t('Pause')+' '+esc(e.pause)+' min</span>':'')+lvTag(e.lvId)+(e.taetigkeit?'<span>'+esc(e.taetigkeit)+'</span>':'');
     q=fmt(e.std);u=t('Std');
   }else{
     title=esc(t(e.maschine));
-    sub=(e.fahrer?'<span>'+esc(e.fahrer)+'</span>':'')+(e.notiz?'<span>'+esc(e.notiz)+'</span>':'');
+    sub=ab+(e.fahrer?'<span>'+esc(e.fahrer)+'</span>':'')+(e.notiz?'<span>'+esc(e.notiz)+'</span>':'');
     q=fmt(e.std);u=t('Std');
   }
   return '<li><button type="button" class="row" data-id="'+esc(e.id)+'"><div class="row-main"><div class="row-title">'+title+'</div><div class="row-sub">'+sub+'</div></div><div class="qty"><b>'+q+'</b><span>'+u+'</span></div></button></li>';
@@ -667,6 +737,8 @@ function auswertung(bs){
   let h='<div class="kpis"><div><b>'+A.length+'</b><span>'+t('Aufmaß-Positionen')+'</span></div><div><b>'+fmt(sumStd(H))+'</b><span>'+t('Arbeitsstunden')+'</span></div><div><b>'+fmt(sumStd(M))+'</b><span>'+t('Maschinen-Std')+'</span></div></div>';
   if(LANG!=='de')h+=note(t('Dateien und Bericht werden immer auf Deutsch erstellt.'));
 
+  h+=packCard(bs);
+  h+=regieView(bs);
   h+=exportCard(bs);
   h+='<h2 class="sec">'+t('Aufmaß nach Leitungssystem')+'</h2>';
   if(!A.length)h+='<p class="muted">'+t('Noch kein Aufmaß erfasst.')+'</p>';
@@ -702,29 +774,263 @@ function auswertung(bs){
   h+='<h2 class="sec">'+t('CSV und Baustelle')+'</h2><div class="actions">';
   if(S.dl)h+='<button type="button" class="btn" data-act="csv-aufmass">'+t('Aufmaß als CSV')+'</button><button type="button" class="btn" data-act="csv-stunden">'+t('Stunden als CSV')+'</button><button type="button" class="btn" data-act="csv-maschine">'+t('Maschinen als CSV')+'</button>';
   h+='<button type="button" class="btn" data-act="edit-bs">'+t('Baustelle bearbeiten')+'</button><button type="button" class="btn" data-act="new-bs">'+t('Weitere Baustelle anlegen')+'</button></div>';
+  h+='<h2 class="sec">'+t('Büro')+'</h2><div class="actions">'+
+    '<button type="button" class="btn" data-act="bs-send">'+t('Baustelle an Mitarbeiter senden')+'</button>'+
+    '<button type="button" class="btn" data-act="bs-load">'+t('Baustelle aus Datei laden')+'</button>'+
+    '<button type="button" class="btn" data-act="tr-setup">Übersetzer einrichten'+(trCfg().key?' ✓':'')+'</button></div>';
   return h;
+}
+
+/* ---------- Paket ans Büro ---------- */
+function packCard(bs){
+  let h='<div class="card"><div class="card-h"><b>'+t('An Büro senden')+'</b></div><div class="pad"><p class="muted">'+t('Ein Paket mit Stunden, Aufmaß, Maschinen, Bericht, Regieberichten, Fotos und Skizzen. Danach z. B. per WhatsApp oder E-Mail ans Büro schicken.')+'</p><div class="actions">';
+  if(S.pack&&S.pack.bsId===bs.id)h+='<button type="button" class="btn primary" data-act="pack-share">'+t('Paket teilen')+'</button>';
+  else h+='<button type="button" class="btn primary" data-act="pack"'+(S.busyPack?' disabled':'')+'>'+t(S.busyPack?'Paket wird erstellt …':'An Büro senden')+'</button>';
+  return h+'</div></div></div>';
+}
+const CRC=(()=>{const a=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;a[n]=c>>>0}return a})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  files.forEach(f=>{
+    const name=enc.encode(f.name),data=f.data,crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),name);
+    off+=30+name.length+data.length;
+  });
+  const cs=cen.reduce((a,u)=>a+u.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob(parts.concat(cen,[new Uint8Array(e.buffer)]),{type:'application/zip'});
+}
+const dataUrlBytes=u=>{const b=atob(String(u).split(',')[1]||'');const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+/* Teilen über das Handy-Menü (WhatsApp, Mail …), sonst normal herunterladen. */
+async function shareOrSave(name,blob,type){
+  if(navigator.canShare&&navigator.share){
+    let f=null;try{f=new File([blob],name,{type:type})}catch(e){}
+    if(f&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],title:name});return 'done'}
+      catch(e){if(e&&e.name==='AbortError')return 'abort';if(e&&e.name==='NotAllowedError')return 'needtap'}
+    }
+  }
+  if(!S.dl)throw new Error('nodl');
+  await S.dl.save({filename:name,data:blob});return 'done';
+}
+async function exportPack(){
+  const bs=curBs();if(!bs||S.busyPack)return;
+  S.busyPack=true;S.pack=null;draw();toast(t('Paket wird erstellt …'));
+  try{
+    const enc=new TextEncoder(),root=slugOf(bs)+'_'+todayStr()+'/',files=[];
+    const add=(n,u)=>files.push({name:root+n,data:u});
+    ['stunden','aufmass','maschine'].forEach(k=>{const c=csvFor(k,bs);if(c)add(c.part+'.csv',enc.encode(c.csv))});
+    add('Bericht.html',enc.encode(await buildReport(bs)));
+    S.regie.filter(r=>r.bsId===bs.id).forEach(r=>add('Regieberichte/'+regieName(r),enc.encode(regieDoc(r))));
+    const F=entries('foto',bs).slice().reverse();
+    for(let i=0;i<F.length;i++){
+      try{const b=await (await fetch(ASSET_URL(F[i].assetId))).blob();add('Fotos/'+F[i].datum+'_'+pad(i+1)+(F[i].notiz?'_'+fnSafe(F[i].notiz):'')+'.jpg',new Uint8Array(await b.arrayBuffer()))}catch(e){}
+    }
+    S.skizzen.filter(s=>s.bsId===bs.id).forEach((s,i)=>add('Skizzen/'+(s.datum||'')+'_'+pad(i+1)+'_'+(fnSafe(s.titel)||'Skizze')+'.png',dataUrlBytes(sketchUrl(s,1,'image/png'))));
+    const name=slugOf(bs)+'_'+todayStr()+'.zip',blob=makeZip(files);
+    const r=await shareOrSave(name,blob,'application/zip');
+    if(r==='needtap'){S.pack={bsId:bs.id,name:name,blob:blob};toast(t('Paket bereit.'))}
+    else if(r==='done')toast(t('Paket bereit.'));
+  }catch(e){toast(t('Export nicht möglich.'))}
+  finally{S.busyPack=false;draw()}
+}
+async function sharePack(){
+  const p=S.pack;if(!p)return;
+  try{const r=await shareOrSave(p.name,p.blob,'application/zip');if(r!=='abort'){S.pack=null;draw()}}
+  catch(e){toast(t('Export nicht möglich.'))}
+}
+
+/* ---------- Baustelle an Mitarbeiter senden / laden ---------- */
+async function exportBs(){
+  const bs=curBs();if(!bs)return;
+  const data={app:'baustellenbuch',v:1,baustelle:Object.assign({},bs),lv:lvList(bs),stamm:cloneStamm()};
+  const name='Baustelle_'+slugOf(bs)+'.json';
+  try{await shareOrSave(name,new Blob([JSON.stringify(data)],{type:'application/json'}),'application/json')}
+  catch(e){toast(t('Export nicht möglich.'))}
+}
+async function importBs(file){
+  if(!file||!store)return;
+  try{
+    const d=JSON.parse(await file.text());
+    if(!d||d.app!=='baustellenbuch'||!d.baustelle||!d.baustelle.id)throw new Error('format');
+    const b=Object.assign({},d.baustelle),id=b.id;delete b.id;
+    const old=S.baustellen.find(x=>x.id===id);
+    if(old&&old.lvPreise&&b.lvPreise==null)b.lvPreise=true;
+    await store.set('baustellen',id,b);
+    for(const x of (d.lv||[])){const o=Object.assign({},x),lid=o.id;delete o.id;if(lid){o.bsId=id;await store.set('lv',lid,o)}}
+    if(d.stamm){
+      const s=cloneStamm();
+      ['mitarbeiter','maschinen'].forEach(k=>(d.stamm[k]||[]).forEach(v=>{if(v&&s[k].indexOf(v)<0)s[k].push(v)}));
+      (d.stamm.material||[]).forEach(m=>{if(m&&m.n&&!s.material.some(x=>x.n===m.n))s.material.push(m)});
+      await store.set('stamm','listen',s);
+    }
+    S.cur=id;ls.set('bb-cur',id);toast(t('Baustelle geladen.'));render();
+  }catch(e){toast(t('Datei konnte nicht gelesen werden.'))}
+}
+
+/* ---------- Übersetzer fürs LV (nur Büro, Microsoft Translator) ---------- */
+const trCfg=()=>({key:ls.get('bb-trkey')||'',region:ls.get('bb-trregion')||''});
+const TRTO=[['ro','ro'],['tr','tr'],['sq','sq'],['sr','sr-Latn'],['hr','hr']];
+async function translateTexts(texts){
+  const c=trCfg();if(!c.key)throw new Error('nokey');
+  const url='https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=de'+TRTO.map(x=>'&to='+x[1]).join('');
+  const hd={'Content-Type':'application/json','Ocp-Apim-Subscription-Key':c.key};if(c.region)hd['Ocp-Apim-Subscription-Region']=c.region;
+  const out=[];
+  for(let i=0;i<texts.length;i+=25){
+    const res=await fetch(url,{method:'POST',headers:hd,body:JSON.stringify(texts.slice(i,i+25).map(s=>({Text:s})))});
+    if(!res.ok)throw new Error('http '+res.status);
+    const j=await res.json();
+    j.forEach(r=>{const o={};(r.translations||[]).forEach(x=>{const k=TRTO.find(y=>y[1].toLowerCase()===String(x.to).toLowerCase());if(k)o[k[0]]=x.text});out.push(o)});
+  }
+  return out;
+}
+async function translateLv(quiet){
+  const bs=curBs();if(!bs||S.busyTr||!store)return;
+  if(!trCfg().key){if(!quiet)toast('Kein Übersetzer-Schlüssel eingetragen.');return}
+  const L=lvList(bs).filter(x=>x.text&&!(x.tr&&x.tr.ro&&x.trSrc===x.text));
+  if(!L.length){if(!quiet)toast('Das LV ist schon übersetzt.');return}
+  S.busyTr=true;draw();toast('LV wird übersetzt …');
+  try{
+    const r=await translateTexts(L.map(x=>x.text));
+    for(let i=0;i<L.length;i++){const d=Object.assign({},L[i]);delete d.id;d.tr=r[i]||{};d.trSrc=L[i].text;await store.set('lv',L[i].id,d)}
+    toast(L.length+' Positionen übersetzt.');
+  }catch(e){toast(String(e&&e.message)==='nokey'?'Kein Übersetzer-Schlüssel eingetragen.':'Übersetzung fehlgeschlagen. Bitte Schlüssel, Region und Internet prüfen.')}
+  finally{S.busyTr=false;draw()}
+}
+function openTrSetup(){
+  if(sh)closeSheet();
+  sh={kind:'tr',busy:false};lastFocus=document.activeElement;
+  const c=trCfg(),p=$('#panel');
+  p.innerHTML='<div class="phead"><h2>Übersetzer</h2><button type="button" class="icon-btn x" data-close aria-label="Schließen">×</button></div>'+
+    '<form class="f" id="frm" novalidate><p class="muted" style="margin:0">Übersetzt die LV-Kurztexte automatisch in Rumänisch, Türkisch, Albanisch, Serbisch und Kroatisch. Benötigt einen Schlüssel von Microsoft Translator (Azure, Tarif F0 kostenlos). Nur auf dem Büro-Gerät eintragen. Der Schlüssel bleibt in diesem Browser und kommt nicht in die Dateien für die Mitarbeiter.</p>'+
+    '<div class="fld"><label class="lab" for="f-trkey">Schlüssel</label><input id="f-trkey" type="password" autocomplete="off" value="'+esc(c.key)+'"></div>'+
+    '<div class="fld"><label class="lab" for="f-trreg">Region</label><input id="f-trreg" placeholder="z. B. westeurope" autocomplete="off" value="'+esc(c.region)+'"></div>'+
+    '<div class="actions"><button type="submit" class="btn primary">Speichern</button></div></form>';
+  p.querySelector('#frm').addEventListener('submit',e=>{
+    e.preventDefault();
+    ls.set('bb-trkey',p.querySelector('#f-trkey').value.trim());ls.set('bb-trregion',p.querySelector('#f-trreg').value.trim());
+    toast(t('Gespeichert'));closeSheet();render();
+  });
+  $('#sheet').hidden=false;document.body.classList.add('lock');p.scrollTop=0;
+}
+
+/* ---------- Regieberichte ---------- */
+function regieView(bs){
+  const R=regieEntries(bs),reps=S.regie.filter(r=>r.bsId===bs.id).sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')||(b.signedAt||'').localeCompare(a.signedAt||''));
+  if(!R.length&&!reps.length)return '';
+  const sig=signedIds(),open=new Map();
+  R.filter(e=>!sig.has(e.id)).forEach(e=>open.set(e.datum,(open.get(e.datum)||0)+1));
+  let h='<h2 class="sec">'+t('Regieberichte')+'</h2><ul class="list">';
+  Array.from(open.entries()).sort((a,b)=>b[0].localeCompare(a[0])).forEach(x=>{
+    h+='<li><button type="button" class="row" data-regie-new="'+esc(x[0])+'"><div class="row-main"><div class="row-title">'+esc(dateLabel(x[0]))+'</div><div class="row-sub"><span style="color:var(--danger);font-weight:700">'+t('{n} Regie-Einträge ohne Unterschrift',{n:x[1]})+'</span></div></div><div class="qty"><b>✍</b><span>'+t('Regiebericht erstellen')+'</span></div></button></li>';
+  });
+  reps.forEach(r=>{
+    h+='<li><button type="button" class="row" data-regie="'+esc(r.id)+'"><div class="row-main"><div class="row-title">'+esc(dateLabel(r.datum))+' · '+esc(r.name)+'</div><div class="row-sub"><span>🔒 '+t('Unterschrieben')+' '+esc(dtDE(r.signedAt))+'</span><span>'+t('Kontrollnummer')+' '+esc(fmtHash(r.hash))+'</span></div></div><div class="qty"><b>⇩</b><span>'+t('Regiebericht')+'</span></div></button></li>';
+  });
+  return h+'</ul>';
+}
+function regieTables(list,de){
+  const L=de?(s=>s):t;
+  const H=list.filter(e=>e.typ==='stunden'),M=list.filter(e=>e.typ==='maschine'),A=list.filter(e=>e.typ==='aufmass');
+  const tb=(head,rows)=>'<table class="rtbl"><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  let h='';
+  if(H.length)h+='<h3>'+esc(L('Stunden'))+'</h3>'+tb([L('Person'),L('Von'),L('Bis'),L('Pause'),L('Std'),L('Tätigkeit')],H.map(e=>[e.person,e.von,e.bis,String(e.pause||0),fmt(e.std),actText(e,de)]))+'<p>'+esc(L('Arbeitsstunden'))+': <b>'+fmt(sumStd(H))+' '+esc(L('Std'))+'</b></p>';
+  if(M.length)h+='<h3>'+esc(L('Maschinen'))+'</h3>'+tb([L('Maschine'),L('Std'),L('Fahrer'),L('Notiz')],M.map(e=>[de?e.maschine:t(e.maschine),fmt(e.std),e.fahrer||'',de?noteDE(e,'notiz'):(e.notiz||'')]));
+  if(A.length)h+='<h3>'+esc(L('Material'))+'</h3>'+tb([L('Material'),L('Menge'),L('Einheit'),L('Notiz')],A.map(e=>[(de?e.material:t(e.material))+(e.dn?' '+dnLabel(e.dn,e.dn2):''),fmt(e.menge),de?e.einheit:t(e.einheit),de?noteDE(e,'notiz'):(e.notiz||'')]));
+  return h;
+}
+const regieName=r=>{const d=new Date(r.signedAt||Date.now());return 'Regiebericht_'+r.datum+'_'+pad(d.getHours())+pad(d.getMinutes())+'_'+(fnSafe(r.name)||'Bauherr')+'.html'};
+function regieDoc(r){
+  const css='body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#1b2228;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:26px 0 8px;border-bottom:2px solid #c23b2e;padding-bottom:4px}h3{font-size:15px;margin:16px 0 6px}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{padding:6px 8px;border-bottom:1px solid #d5dce0;text-align:left;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#566570}.meta{color:#566570}.sig{display:block;max-width:420px;width:100%;border:1px solid #d5dce0}@media print{body{margin:0}}';
+  return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Regiebericht '+esc(r.bsName)+' '+esc(dDE(r.datum))+'</title><style>'+css+'</style></head><body>'+
+    '<h1>Regiebericht</h1><p class="meta"><b>'+esc(r.bsName)+'</b>'+(r.auftraggeber?' · Auftraggeber: '+esc(r.auftraggeber):'')+' · Datum: '+esc(dDE(r.datum))+'</p>'+
+    regieTables(r.snapshot||[],true)+
+    '<h2>Unterschrift Bauherr</h2><img class="sig" src="'+esc(r.sig)+'" alt="Unterschrift"><p><b>'+esc(r.name)+'</b><br><span class="meta">Unterschrieben am '+esc(dtDE(r.signedAt))+'</span></p>'+
+    '<p class="meta">Kontrollnummer: '+esc(fmtHash(r.hash))+'<br>Nach der Unterschrift in der App gesperrt. Änderungen erfordern einen neuen, neu unterschriebenen Regiebericht.</p></body></html>';
+}
+async function saveRegie(id){
+  const r=S.regie.find(x=>x.id===id);if(!r)return;
+  try{await shareOrSave(regieName(r),new Blob([regieDoc(r)],{type:'text/html'}),'text/html')}
+  catch(e){toast(t('Export nicht möglich.'))}
+}
+function openRegie(datum){
+  const bs=curBs();if(!bs||!store)return;
+  const sig=signedIds(),ord={stunden:0,maschine:1,aufmass:2};
+  const list=regieEntries(bs).filter(e=>e.datum===datum&&!sig.has(e.id)).sort((a,b)=>(ord[a.typ]-ord[b.typ])||(a.created||'').localeCompare(b.created||''));
+  if(!list.length)return;
+  if(sh)closeSheet();
+  sh={kind:'regie',busy:false};lastFocus=document.activeElement;
+  const p=$('#panel');
+  p.innerHTML='<div class="phead"><h2>'+t('Regiebericht')+'</h2><button type="button" class="icon-btn x" data-close aria-label="'+t('Schließen')+'">×</button></div>'+
+    '<p class="bsinfo"><b>'+esc(bs.name)+'</b> · '+esc(dateLabel(datum))+'</p>'+regieTables(list,false)+
+    '<form class="f" id="frm" novalidate style="margin-top:14px"><div class="fld"><label class="lab" for="f-bh">'+t('Name des Bauherrn')+'</label><input id="f-bh" autocomplete="off" value="'+esc(bs.auftraggeber||'')+'"></div>'+
+    '<div class="fld"><span class="lab">'+t('Unterschrift Bauherr')+'</span><div class="sig-wrap"><canvas id="sigcv" aria-label="'+t('Unterschrift Bauherr')+'"></canvas></div></div>'+
+    '<p class="note" style="margin:0">'+t('Nach dem Unterschreiben kann nichts mehr geändert werden.')+'</p>'+
+    '<p class="err" id="err" role="alert" hidden></p><div class="actions"><button type="submit" class="btn primary">'+t('Unterschreiben und sperren')+'</button><button type="button" class="btn" id="btn-sigclr">'+t('Unterschrift löschen')+'</button></div></form>';
+  const cv=p.querySelector('#sigcv'),W=900,HH=300,ctx=cv.getContext('2d');cv.width=W;cv.height=HH;
+  const blank=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,W,HH);ctx.strokeStyle='#ccd4d9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,HH-60);ctx.lineTo(W-40,HH-60);ctx.stroke()};
+  blank();
+  let ink=0,down=false,last=null;
+  const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*HH]};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();down=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}ctx.fillStyle='#10233f';ctx.beginPath();ctx.arc(last[0],last[1],2,0,7);ctx.fill();ink++});
+  cv.addEventListener('pointermove',e=>{if(!down)return;const q=pos(e);ctx.strokeStyle='#10233f';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();last=q;ink++});
+  const up=()=>{down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  p.querySelector('#btn-sigclr').addEventListener('click',()=>{blank();ink=0});
+  p.querySelector('#frm').addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    if(!sh||sh.busy)return;
+    const er=$('#err');if(er)er.hidden=true;
+    const name=p.querySelector('#f-bh').value.trim();
+    if(!name){showErr(t('Bitte den Namen des Bauherrn eingeben.'));return}
+    if(ink<8){showErr(t('Bitte unterschreiben lassen.'));return}
+    sh.busy=true;setBusy(true);
+    try{
+      const signedAt=new Date().toISOString();
+      const snapshot=list.map(e=>{const x=lvById(e.lvId);return Object.assign({},e,x?{lvPos:x.pos,lvTextDE:x.text}:{})});
+      const rec={bsId:bs.id,bsName:bs.name,auftraggeber:bs.auftraggeber||'',datum:datum,name:name,signedAt:signedAt,entryIds:list.map(e=>e.id),snapshot:snapshot,sig:cv.toDataURL('image/png'),created:signedAt};
+      rec.hash=await sha256(JSON.stringify([rec.bsName,rec.datum,rec.name,rec.signedAt,rec.snapshot,rec.sig]));
+      await store.set('regie',genId(),rec);
+      toast(t('Regiebericht unterschrieben und gesperrt.'));closeSheet();render();
+    }catch(err){if(sh)sh.busy=false;setBusy(false);showErr(t('Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))}
+  });
+  $('#sheet').hidden=false;document.body.classList.add('lock');p.scrollTop=0;
 }
 
 /* ---------- CSV-Export ---------- */
 const csvEsc=v=>{const s=String(v==null?'':v);return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-async function exportCsv(typ){
-  const bs=curBs();if(!bs||!S.dl)return;
+/* Alle CSV-Dateien haben die Spalten Baustelle und Abrechnung, damit das Büro sie in Excel zusammenführen und nach Leistung/Regie filtern kann. */
+function csvFor(typ,bs){
   const es=entries(typ,bs).slice().reverse();
+  if(!es.length)return null;
+  const lp=e=>{const x=lvById(e.lvId);return x?[x.pos,x.text]:['','']};
+  const sg=e=>abrOf(e,bs)==='regie'?(isLocked(e.id)?'ja':'nein'):'';
   let head,rows,part;
   if(typ==='aufmass'){
-    part='Aufmass';head=['Datum','Leitungssystem','Material','Nennweite','Zweite Nennweite','Menge','Einheit','Notiz','Eingabesprache'];
-    rows=es.map(e=>[dDE(e.datum),e.system,e.material,e.dn||'',e.dn2||'',nDE(e.menge),e.einheit,e.notiz||'',langDE(e)]);
+    part='Aufmass';head=['Baustelle','Datum','Abrechnung','Leitungssystem','Material','Nennweite','Zweite Nennweite','Menge','Einheit','LV-Pos.','LV-Text','Notiz','Eingabesprache','Regie unterschrieben'];
+    rows=es.map(e=>[bs.name,dDE(e.datum),abrDE(abrOf(e,bs)),e.system,e.material,e.dn||'',e.dn2||'',nDE(e.menge),e.einheit].concat(lp(e),[e.notiz||'',langDE(e),sg(e)]));
   }else if(typ==='stunden'){
-    part='Stunden';head=['Datum','Person','Von','Bis','Pause (min)','Stunden','Tätigkeit','Eingabesprache'];
-    rows=es.map(e=>[dDE(e.datum),e.person,e.von,e.bis,e.pause||0,nDE(e.std),e.taetigkeit||'',langDE(e)]);
+    part='Stunden';head=['Baustelle','Datum','Abrechnung','Person','Von','Bis','Pause (min)','Stunden','LV-Pos.','LV-Text','Tätigkeit','Eingabesprache','Regie unterschrieben'];
+    rows=es.map(e=>[bs.name,dDE(e.datum),abrDE(abrOf(e,bs)),e.person,e.von,e.bis,e.pause||0,nDE(e.std)].concat(lp(e),[e.taetigkeit||'',langDE(e),sg(e)]));
   }else{
-    part='Maschinen';head=['Datum','Maschine','Stunden','Fahrer','Notiz','Eingabesprache'];
-    rows=es.map(e=>[dDE(e.datum),e.maschine,nDE(e.std),e.fahrer||'',e.notiz||'',langDE(e)]);
+    part='Maschinen';head=['Baustelle','Datum','Abrechnung','Maschine','Stunden','Fahrer','Notiz','Eingabesprache','Regie unterschrieben'];
+    rows=es.map(e=>[bs.name,dDE(e.datum),abrDE(abrOf(e,bs)),e.maschine,nDE(e.std),e.fahrer||'',e.notiz||'',langDE(e),sg(e)]);
   }
-  if(!rows.length){toast(t('Keine Einträge zum Exportieren.'));return}
-  const slug=(bs.name||'Baustelle').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'')||'Baustelle';
-  const csv='﻿'+[head].concat(rows).map(r=>r.map(csvEsc).join(';')).join('\r\n');
-  try{await S.dl.save({filename:slug+'-'+part+'-'+todayStr()+'.csv',data:csv});toast(t('Datei bereit.'))}
+  return {part:part,csv:'﻿'+[head].concat(rows).map(r=>r.map(csvEsc).join(';')).join('\r\n')};
+}
+async function exportCsv(typ){
+  const bs=curBs();if(!bs||!S.dl)return;
+  const c=csvFor(typ,bs);
+  if(!c){toast(t('Keine Einträge zum Exportieren.'));return}
+  try{await S.dl.save({filename:slugOf(bs)+'-'+c.part+'-'+todayStr()+'.csv',data:c.csv});toast(t('Datei bereit.'))}
   catch(e){if(!e||e.code!=='declined')toast(t('Export nicht möglich.'))}
 }
 
@@ -772,6 +1078,7 @@ const forms={
     return {
       title:t(ex?'Aufmaß bearbeiten':'Aufmaß erfassen'),col:'eintraege',more:!ex,
       html:
+        abrFld(ex?abrOf(ex):defAbr())+
         '<div class="fld"><span class="lab">'+t('Leitungssystem')+'</span><div class="chips" role="group" aria-label="'+t('Leitungssystem')+'">'+chips+'</div></div>'+
         '<div class="fld"><label class="lab" for="f-mat">'+t('Material')+'</label><select id="f-mat">'+groups+'<option value="__neu">'+t('+ Eigenes Material …')+'</option></select>'+
           '<div id="f-mat-new" class="two mt" hidden><input id="f-mat-name" placeholder="'+t('Bezeichnung')+'" autocomplete="off"><select id="f-mat-unit"><option value="Stk">'+t('Stk')+'</option><option value="lfm">'+t('lfm')+'</option><option>m²</option><option>m³</option><option>t</option></select></div></div>'+
@@ -794,7 +1101,7 @@ const forms={
         un.addEventListener('change',upd);upd();
       },
       collect(p){
-        const sb=p.querySelector('.chip[aria-pressed="true"]');
+        const sb=p.querySelector('.chip[data-sys][aria-pressed="true"]');
         if(!sb)return {error:t('Bitte ein Leitungssystem wählen.')};
         let material=p.querySelector('#f-mat').value,unit,stamm=null;
         if(material==='__neu'){
@@ -809,7 +1116,7 @@ const forms={
         if(!datum)return {error:t('Bitte ein Datum wählen.')};
         const dn=p.querySelector('#f-dn').value,dn2=DN2[material]?p.querySelector('#f-dn2').value:'';
         return {
-          data:{typ:'aufmass',datum:datum,system:sb.dataset.sys,material:material,einheit:unit,dn:dn,dn2:dn2,menge:r2(menge),lvId:(p.querySelector('#f-lv')||{}).value||'',notiz:p.querySelector('#f-notiz').value.trim()},
+          data:{typ:'aufmass',abr:readAbr(p),datum:datum,system:sb.dataset.sys,material:material,einheit:unit,dn:dn,dn2:dn2,menge:r2(menge),lvId:(p.querySelector('#f-lv')||{}).value||'',notiz:p.querySelector('#f-notiz').value.trim()},
           stamm:stamm,remember:{system:sb.dataset.sys,material:material,dn:dn}
         };
       },
@@ -824,10 +1131,12 @@ const forms={
     return {
       title:t(ex?'Stunden bearbeiten':'Stunden erfassen'),col:'eintraege',
       html:
+        abrFld(ex?abrOf(ex):defAbr())+
         selNew('f-person',t('Mitarbeiter'),list,ex?ex.person:(list.indexOf(l.person)>=0?l.person:''),t('Neuer Mitarbeiter'),'')+
         dateFld(ex?ex.datum:todayStr())+
         '<div class="three"><div class="fld"><label class="lab" for="f-von">'+t('Von')+'</label><input type="time" id="f-von" value="'+esc(von)+'"></div><div class="fld"><label class="lab" for="f-bis">'+t('Bis')+'</label><input type="time" id="f-bis" value="'+esc(bis)+'"></div><div class="fld"><label class="lab" for="f-pause">'+t('Pause min')+'</label><input id="f-pause" inputmode="numeric" autocomplete="off" value="'+esc(pause)+'"></div></div>'+
         '<p class="calc" id="f-calc"></p>'+
+        lvFld(ex?ex.lvId:'')+
         '<div class="fld"><label class="lab" for="f-tat">'+t('Tätigkeit')+'</label><input id="f-tat" list="f-tat-list" placeholder="'+t('z. B. Rohrverlegung')+'" autocomplete="off" value="'+esc(ex?ex.taetigkeit:'')+'"><datalist id="f-tat-list">'+dl.map(t=>'<option value="'+esc(t)+'"></option>').join('')+'</datalist></div>',
       wire(p){
         wireSelNew(p,'f-person');
@@ -847,7 +1156,7 @@ const forms={
         if(isNaN(std))return {error:t('Die Arbeitszeit ist ungültig. Bitte Beginn, Ende und Pause prüfen.')};
         let stamm=null;if(r.isNew){stamm=cloneStamm();stamm.mitarbeiter.push(r.value)}
         return {
-          data:{typ:'stunden',datum:datum,person:r.value,von:von,bis:bis,pause:pause,std:std,taetigkeit:p.querySelector('#f-tat').value.trim()},
+          data:{typ:'stunden',abr:readAbr(p),datum:datum,person:r.value,von:von,bis:bis,pause:pause,std:std,lvId:(p.querySelector('#f-lv')||{}).value||'',taetigkeit:p.querySelector('#f-tat').value.trim()},
           stamm:stamm,remember:{person:r.value,von:von,bis:bis,pause:pause}
         };
       }
@@ -859,6 +1168,7 @@ const forms={
     return {
       title:t(ex?'Maschine bearbeiten':'Maschine eintragen'),col:'eintraege',
       html:
+        abrFld(ex?abrOf(ex):defAbr())+
         selNew('f-masch',t('Maschine'),list,ex?ex.maschine:(list.indexOf(l.maschine)>=0?l.maschine:''),t('Neue Maschine'),'')+
         '<div class="fld"><label class="lab" for="f-mstd">'+t('Einsatzstunden')+'</label>'+stepper('f-mstd',ex?nDE(ex.std):'','0')+'</div>'+
         dateFld(ex?ex.datum:todayStr())+
@@ -876,7 +1186,7 @@ const forms={
         let stamm=null;
         if(m.isNew||f.isNew){stamm=cloneStamm();if(m.isNew)stamm.maschinen.push(m.value);if(f.isNew)stamm.mitarbeiter.push(f.value)}
         return {
-          data:{typ:'maschine',datum:datum,maschine:m.value,std:r2(std),fahrer:f.value,notiz:p.querySelector('#f-notiz').value.trim()},
+          data:{typ:'maschine',abr:readAbr(p),datum:datum,maschine:m.value,std:r2(std),fahrer:f.value,notiz:p.querySelector('#f-notiz').value.trim()},
           stamm:stamm,remember:{maschine:m.value}
         };
       }
@@ -919,7 +1229,7 @@ const forms={
         const soll=pnLv(p.querySelector('#f-soll').value);
         if(isNaN(soll)||soll<0)return {error:t('Bitte eine Soll-Menge eingeben (0 oder größer).')};
         const epEl=p.querySelector('#f-ep'),ep=epEl&&epEl.value.trim()?pnLv(epEl.value):(ex?ex.ep:null);
-        return {data:{pos:pos,text:text,einheit:p.querySelector('#f-einheit').value.trim(),soll:r2(soll),ep:(ep>0?r2(ep):null),done:ex?!!ex.done:false,sort:ex&&ex.sort!=null?ex.sort:lvList(curBs()).length}};
+        return {data:{pos:pos,text:text,einheit:p.querySelector('#f-einheit').value.trim(),soll:r2(soll),ep:(ep>0?r2(ep):null),tr:ex&&ex.tr?ex.tr:null,trSrc:ex&&ex.trSrc?ex.trSrc:null,done:ex?!!ex.done:false,sort:ex&&ex.sort!=null?ex.sort:lvList(curBs()).length}};
       }
     };
   },
@@ -941,13 +1251,14 @@ const forms={
     return {
       title:t(ex?'Baustelle bearbeiten':'Neue Baustelle'),col:'baustellen',
       html:
+        abrFld(ex?(ex.abr||'leistung'):'leistung')+
         '<div class="fld"><label class="lab" for="f-name">'+t('Baustelle')+'</label><input id="f-name" placeholder="z. B. Lindenweg 6, Stephanskirchen" autocomplete="off" value="'+esc(ex?ex.name:'')+'"></div>'+
         '<div class="fld"><label class="lab" for="f-ag">'+t('Auftraggeber')+'</label><input id="f-ag" autocomplete="off" value="'+esc(ex?ex.auftraggeber:'')+'"></div>'+
         '<div class="fld"><label class="lab" for="f-art">'+t('Art der Arbeit')+'</label><input id="f-art" placeholder="z. B. RW + Strom Leerrohr" autocomplete="off" value="'+esc(ex?ex.art:'')+'"></div>',
       collect(p){
         const name=p.querySelector('#f-name').value.trim();
         if(!name)return {error:t('Bitte einen Namen für die Baustelle eingeben.')};
-        return {data:{name:name,auftraggeber:p.querySelector('#f-ag').value.trim(),art:p.querySelector('#f-art').value.trim()},stamm:null};
+        return {data:{abr:readAbr(p),name:name,auftraggeber:p.querySelector('#f-ag').value.trim(),art:p.querySelector('#f-art').value.trim()},stamm:null};
       },
       afterSave(id){S.cur=id;ls.set('bb-cur',id)}
     };
@@ -961,19 +1272,24 @@ function openSheet(kind,ex){
   if(kind!=='baustelle'&&!bs)return;
   if(!store)return;
   const f=forms[kind](ex);
-  sh={kind:kind,ex:ex||null,f:f,busy:false};
+  const locked=!!(ex&&ex.id&&f.col==='eintraege'&&isLocked(ex.id));
+  sh={kind:kind,ex:ex||null,f:f,busy:false,locked:locked};
   lastFocus=document.activeElement;
   const p=$('#panel');
   p.innerHTML='<div class="phead"><h2>'+f.title+'</h2><button type="button" class="icon-btn x" data-close aria-label="'+t('Schließen')+'">×</button></div>'+
+    (locked?note('🔒 '+t('Gesperrt: Dieser Eintrag ist in einem unterschriebenen Regiebericht und kann nicht mehr geändert werden.')):'')+
     '<form class="f" id="frm" novalidate>'+f.html+'<p class="err" id="err" role="alert" hidden></p><div class="actions">'+
+    (locked?'<button type="button" class="btn" data-close>'+t('Schließen')+'</button>':
     '<button type="submit" class="btn primary" id="btn-save">'+t('Speichern')+'</button>'+
     (f.more?'<button type="button" class="btn" id="btn-more">'+t('Speichern + nächste Position')+'</button>':'')+
-    (ex&&kind!=='baustelle'?'<button type="button" class="btn danger" id="btn-del">'+t('Löschen')+'</button>':'')+
+    (ex&&kind!=='baustelle'?'<button type="button" class="btn danger" id="btn-del">'+t('Löschen')+'</button>':''))+
     '</div></form>';
   p.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
-    p.querySelectorAll('.chip').forEach(o=>o.setAttribute('aria-pressed','false'));
+    const g=c.closest('.chips')||p;
+    g.querySelectorAll('.chip').forEach(o=>o.setAttribute('aria-pressed','false'));
     c.setAttribute('aria-pressed','true');
   }));
+  if(locked)p.querySelectorAll('#frm input,#frm select,#frm textarea,#frm .chip,#frm [data-step]').forEach(x=>{x.disabled=true});
   p.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{
     const i=p.querySelector('#'+b.dataset.for),v=pn(i.value)||0;
     i.value=nDE(Math.max(0,r2(v+Number(b.dataset.step))));
@@ -1002,7 +1318,7 @@ function setBusy(b){
   document.querySelectorAll('#panel .actions .btn').forEach(x=>{x.disabled=b});
 }
 async function save(more){
-  if(!sh||sh.busy)return;
+  if(!sh||sh.busy||sh.locked)return;
   const p=$('#panel'),f=sh.f,ex=sh.ex,kind=sh.kind;
   const e=$('#err');if(e)e.hidden=true;
   const r=f.collect(p);
@@ -1015,7 +1331,7 @@ async function save(more){
     data.created=ex&&ex.created?ex.created:new Date().toISOString();
     if(f.col==='eintraege'){const ft=d=>(d.notiz||'')+'|'+(d.taetigkeit||'');data.lang=ex&&ft(ex)===ft(data)?(ex.lang||'de'):LANG}
     if(kind==='baustelle'&&ex&&ex.lvPreise)data.lvPreise=true;
-    if(r.batch)await importBatch(r.batch);
+    if(r.batch){await importBatch(r.batch);if(trCfg().key)setTimeout(()=>translateLv(true),300)}
     else await store.set(f.col,id,data);
     if(r.stamm)await store.set('stamm','listen',r.stamm);
     if(r.remember)setLast(r.remember);
@@ -1030,7 +1346,7 @@ async function save(more){
   }
 }
 async function doDelete(){
-  if(!sh||sh.busy||!sh.ex)return;
+  if(!sh||sh.busy||!sh.ex||sh.locked)return;
   setBusy(true);
   try{
     const ex=sh.ex;
@@ -1332,7 +1648,7 @@ async function importBatch(list){
 function lvFld(val){
   const l=curBs()?lvList(curBs()):[];
   if(!l.length)return '';
-  return '<div class="fld"><label class="lab" for="f-lv">'+t('LV-Position (optional)')+'</label><select id="f-lv"><option value="">'+t('keine')+'</option>'+l.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===val?' selected':'')+'>'+esc(x.pos+' · '+String(x.text).slice(0,48))+'</option>').join('')+'</select></div>';
+  return '<div class="fld"><label class="lab" for="f-lv">'+t('LV-Position (optional)')+'</label><select id="f-lv"><option value="">'+t('keine')+'</option>'+l.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===val?' selected':'')+'>'+esc(x.pos+' · '+String(lvText(x)).slice(0,60))+'</option>').join('')+'</select></div>';
 }
 function lvTag(id){
   if(!id)return '';
@@ -1341,11 +1657,11 @@ function lvTag(id){
 }
 function lvRow(x,pr){
   const ist=lvIst(x.id),pct=x.soll>0?Math.min(100,Math.round(ist/x.soll*100)):0;
-  return '<li class="lvrow'+(x.done?' done':'')+'"><button type="button" class="chk" data-chk="'+esc(x.id)+'" aria-pressed="'+(x.done?'true':'false')+'" aria-label="'+t('Erledigt')+'"></button><button type="button" class="row" data-lv="'+esc(x.id)+'"><div class="row-main"><div class="row-title">'+esc(x.pos)+' · '+esc(x.text)+'</div><div class="row-sub"><span>'+t('Soll')+' '+fmt(x.soll)+' '+esc(t(x.einheit))+'</span><span>'+t('Ist')+' '+fmt(ist)+'</span>'+(pr&&x.ep>0?'<span>'+eur(x.ep)+' / '+esc(x.einheit)+'</span>':'')+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></div><div class="qty"><b>'+pct+'</b><span>%</span></div></button></li>';
+  return '<li class="lvrow'+(x.done?' done':'')+'"><button type="button" class="chk" data-chk="'+esc(x.id)+'" aria-pressed="'+(x.done?'true':'false')+'" aria-label="'+t('Erledigt')+'"></button><button type="button" class="row" data-lv="'+esc(x.id)+'"><div class="row-main"><div class="row-title">'+esc(x.pos)+' · '+esc(lvText(x))+'</div><div class="row-sub">'+(lvText(x)!==x.text?'<span>DE: '+esc(x.text)+'</span>':'')+'<span>'+t('Soll')+' '+fmt(x.soll)+' '+esc(t(x.einheit))+'</span><span>'+t('Ist')+' '+fmt(ist)+'</span>'+(pr&&x.ep>0?'<span>'+eur(x.ep)+' / '+esc(x.einheit)+'</span>':'')+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></div><div class="qty"><b>'+pct+'</b><span>%</span></div></button></li>';
 }
 function lvView(bs){
   const all=lvList(bs),pr=!!bs.lvPreise;
-  let h='<div class="actions"><button type="button" class="btn primary" data-act="lv-import">'+t('LV einfügen')+'</button><button type="button" class="btn" data-act="lv-preise">'+t(pr?'Preise anzeigen: an':'Preise anzeigen: aus')+'</button></div>';
+  let h='<div class="actions"><button type="button" class="btn primary" data-act="lv-import">'+t('LV einfügen')+'</button><button type="button" class="btn" data-act="lv-preise">'+t(pr?'Preise anzeigen: an':'Preise anzeigen: aus')+'</button>'+(trCfg().key?'<button type="button" class="btn" data-act="tr-run"'+(S.busyTr?' disabled':'')+'>'+(S.busyTr?'LV wird übersetzt …':'LV übersetzen')+'</button>':'')+'</div>';
   if(!all.length)return h+'<p class="empty">'+t(EMPTY.lv)+'</p>';
   const done=all.filter(x=>x.done).length;
   let sum='';
@@ -1401,6 +1717,15 @@ async function exportReport(){
   S.busyReport=true;draw();
   toast(t('Bericht wird erstellt …'));
   try{
+    const html=await buildReport(bs);
+    await S.dl.save({filename:slugOf(bs)+'-Baustelle-'+todayStr()+'.html',data:new Blob([html],{type:'text/html'})});
+    toast(t('Bericht gespeichert.'));
+  }catch(e){
+    if(!e||e.code!=='declined')toast(t('Bericht konnte nicht gespeichert werden.'));
+  }finally{S.busyReport=false;draw()}
+}
+async function buildReport(bs){
+  {
     const A=entries('aufmass',bs).slice().reverse(),H=entries('stunden',bs).slice().reverse(),M=entries('maschine',bs).slice().reverse(),F=entries('foto',bs).slice().reverse();
     const K=S.skizzen.filter(s=>s.bsId===bs.id).sort((a,b)=>(a.datum||'').localeCompare(b.datum||''));
     let b='';
@@ -1414,20 +1739,20 @@ async function exportReport(){
       b+='<h3>'+esc(SYSNAME[s])+'</h3>'+rTbl(['Position','Menge','Einheit'],lines,[1]);
     });
     if(A.length){
-      b+='<h3>Alle Positionen</h3>'+rTbl(['Datum','System','Position','Menge','Einheit','Notiz'],A.map(e=>[dDE(e.datum),e.system,e.material+(e.dn?' '+dnLabel(e.dn,e.dn2):''),fmt(e.menge),e.einheit,noteDE(e,'notiz')]),[3]);
+      b+='<h3>Alle Positionen</h3>'+rTbl(['Datum','Abrechnung','System','Position','Menge','Einheit','LV','Notiz'],A.map(e=>{const x=lvById(e.lvId);return [dDE(e.datum),abrDE(abrOf(e,bs)),e.system,e.material+(e.dn?' '+dnLabel(e.dn,e.dn2):''),fmt(e.menge),e.einheit,x?x.pos:'',noteDE(e,'notiz')]}),[4]);
     }
     b+='<h2>Stunden</h2>';
     if(!H.length)b+='<p class="meta">Keine Stunden erfasst.</p>';
     else{
       const pm=new Map();H.forEach(e=>{pm.set(e.person,(pm.get(e.person)||0)+(Number(e.std)||0))});
-      b+=rTbl(['Datum','Person','Von–Bis','Pause (min)','Std','Tätigkeit'],H.map(e=>[dDE(e.datum),e.person,e.von+'–'+e.bis,String(e.pause||0),fmt(e.std),noteDE(e,'taetigkeit')]),[3,4]);
+      b+=rTbl(['Datum','Abrechnung','Person','Von–Bis','Pause (min)','Std','LV / Tätigkeit'],H.map(e=>[dDE(e.datum),abrDE(abrOf(e,bs)),e.person,e.von+'–'+e.bis,String(e.pause||0),fmt(e.std),actText(e,true)]),[4,5]);
       b+='<h3>Summe pro Person</h3>'+rTbl(['Person','Std'],Array.from(pm.entries()).sort((x,y)=>x[0].localeCompare(y[0],'de')).map(x=>[x[0],fmt(r2(x[1]))]).concat([['Gesamt',fmt(sumStd(H))]]),[1]);
     }
     b+='<h2>Maschinen</h2>';
     if(!M.length)b+='<p class="meta">Keine Maschinen eingetragen.</p>';
     else{
       const mm=new Map();M.forEach(e=>{mm.set(e.maschine,(mm.get(e.maschine)||0)+(Number(e.std)||0))});
-      b+=rTbl(['Datum','Maschine','Std','Fahrer','Notiz'],M.map(e=>[dDE(e.datum),e.maschine,fmt(e.std),e.fahrer||'',noteDE(e,'notiz')]),[2]);
+      b+=rTbl(['Datum','Abrechnung','Maschine','Std','Fahrer','Notiz'],M.map(e=>[dDE(e.datum),abrDE(abrOf(e,bs)),e.maschine,fmt(e.std),e.fahrer||'',noteDE(e,'notiz')]),[3]);
       b+='<h3>Summe pro Maschine</h3>'+rTbl(['Maschine','Std'],Array.from(mm.entries()).sort((x,y)=>x[0].localeCompare(y[0],'de')).map(x=>[x[0],fmt(r2(x[1]))]).concat([['Gesamt',fmt(sumStd(M))]]),[1]);
     }
     const L=lvList(bs),pr=!!bs.lvPreise;
@@ -1452,12 +1777,15 @@ async function exportReport(){
     }
     const css='body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#1b2228;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:30px 0 8px;border-bottom:2px solid #f2a900;padding-bottom:4px;break-after:avoid}h3{font-size:15px;margin:16px 0 6px;break-after:avoid}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{padding:6px 8px;border-bottom:1px solid #d5dce0;text-align:left;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#566570}.n{text-align:right;white-space:nowrap}.meta{color:#566570}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}figure{margin:0 0 12px;break-inside:avoid}figure img{width:100%;display:block;border:1px solid #d5dce0}figcaption{font-size:12px;color:#566570;padding:4px 0}@media print{body{margin:0}}';
     const info=[bs.auftraggeber?'Auftraggeber: '+bs.auftraggeber:'',bs.art?'Art der Arbeit: '+bs.art:'','Erstellt am '+new Date().toLocaleDateString('de-DE')].filter(Boolean).map(esc).join(' · ');
-    const html='<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(bs.name)+'</title><style>'+css+'</style></head><body><h1>'+esc(bs.name)+'</h1><p class="meta">'+info+'</p>'+b+'</body></html>';
-    await S.dl.save({filename:slugOf(bs)+'-Baustelle-'+todayStr()+'.html',data:new Blob([html],{type:'text/html'})});
-    toast(t('Bericht gespeichert.'));
-  }catch(e){
-    if(!e||e.code!=='declined')toast(t('Bericht konnte nicht gespeichert werden.'));
-  }finally{S.busyReport=false;draw()}
+    const RG=S.regie.filter(r=>r.bsId===bs.id).sort((x,y)=>(x.datum||'').localeCompare(y.datum||'')||(x.signedAt||'').localeCompare(y.signedAt||''));
+    if(RG.length){
+      b+='<h2>Regieberichte</h2>'+RG.map(r=>'<h3>'+esc(dDE(r.datum))+' · unterschrieben von '+esc(r.name)+'</h3>'+regieTables(r.snapshot||[],true)+'<img src="'+esc(r.sig)+'" alt="Unterschrift" style="max-width:320px;width:100%;border:1px solid #d5dce0"><p class="meta">Unterschrieben am '+esc(dtDE(r.signedAt))+' · Kontrollnummer '+esc(fmtHash(r.hash))+'</p>').join('');
+    }
+    const openR=regieEntries(bs).filter(e=>!isLocked(e.id)).length;
+    if(openR)b+='<p class="meta"><b>Hinweis:</b> '+openR+' Regie-Einträge sind noch nicht vom Bauherrn unterschrieben.</p>';
+    const info2=info+' · Abrechnung: '+abrDE(bs.abr||'leistung');
+    return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(bs.name)+'</title><style>'+css+'</style></head><body><h1>'+esc(bs.name)+'</h1><p class="meta">'+info2+'</p>'+b+'</body></html>';
+  }
 }
 
 /* ---------- Ereignisse ---------- */
@@ -1500,6 +1828,7 @@ function bindUi(){
     openSheet(S.tab);
   });
   $('#photoIn').addEventListener('change',e=>{addPhotos(e.target.files)});
+  $('#bsIn').addEventListener('change',e=>{importBs(e.target.files&&e.target.files[0])});
   $('#main').addEventListener('click',e=>{
     const ck=e.target.closest('[data-chk]');
     if(ck){lvToggle(ck.dataset.chk);return}
@@ -1511,6 +1840,10 @@ function bindUi(){
     if(ph){const en=S.eintraege.find(x=>x.id===ph.dataset.ph);if(en)openSheet('foto',en);return}
     const sk=e.target.closest('[data-sk]');
     if(sk){const s=S.skizzen.find(x=>x.id===sk.dataset.sk);if(s)openSketch(s);return}
+    const rn=e.target.closest('[data-regie-new]');
+    if(rn){openRegie(rn.dataset.regieNew);return}
+    const rr=e.target.closest('[data-regie]');
+    if(rr){saveRegie(rr.dataset.regie);return}
     const r=e.target.closest('.row');
     if(r){const en=S.eintraege.find(x=>x.id===r.dataset.id);if(en)openSheet(en.typ,en);return}
     const a=e.target.closest('[data-act]');if(!a)return;
@@ -1522,6 +1855,13 @@ function bindUi(){
     else if(act==='lv-preise')lvPreise();
     else if(act==='lv-clear')lvClear();
     else if(act==='report')exportReport();
+    else if(act==='pack')exportPack();
+    else if(act==='pack-share')sharePack();
+    else if(act==='bs-send')exportBs();
+    else if(act==='bs-load'){const i=$('#bsIn');i.value='';i.click()}
+    else if(act==='tr-setup')openTrSetup();
+    else if(act==='tr-run')translateLv(false);
+    else if(act==='goto-regie'){S.tab='auswertung';draw();window.scrollTo(0,0)}
     else if(act==='shortcut')saveShortcut();
     else if(act==='copylink'){
       try{navigator.clipboard.writeText(APP_URL).then(()=>toast(t('Link kopiert')),()=>toast(APP_URL))}catch(e2){toast(APP_URL)}
@@ -1530,6 +1870,7 @@ function bindUi(){
   $('#sheet').addEventListener('click',e=>{
     const x=e.target.closest('[data-close]');
     if(sh&&sh.kind==='skizze'){if(x)sketchClose();return}
+    if(sh&&sh.kind==='regie'){if(x)closeSheet();return}
     if(e.target.id==='sheet'||x)closeSheet();
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh){if(sh.kind==='skizze')sketchClose();else closeSheet()}});
@@ -1551,6 +1892,7 @@ async function init(){
   store.sub('eintraege',(d,c,err)=>{if(err||!d){bad();return}if(c&&!d.length)return;S.eintraege=d;S.ready.e=true;render()});
   store.sub('lv',(d,c,err)=>{if(err||!d)return;S.lv=d;render()});
   store.sub('skizzen',(d,c,err)=>{if(err||!d)return;S.skizzen=d;render()});
+  store.sub('regie',(d,c,err)=>{if(err||!d)return;S.regie=d;render()});
   store.sub('stamm',(d,c,err)=>{
     if(err||!d)return;
     const l=d.find(x=>x.id==='listen')||{};
