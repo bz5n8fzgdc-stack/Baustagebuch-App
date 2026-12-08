@@ -1,0 +1,2015 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Baustellenbuch</title><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+
+<style>
+/* Layout: dunkle Kopfleiste mit Baustellenwahl, Inhalt in einer Spalte (max. 760px, iPad zentriert), feste Tab-Leiste unten, Erfassung im Bottom-Sheet. */
+:root{
+  --bg:#eceff1; --surface:#ffffff; --surface2:#e2e7ea; --ink:#1b2228; --muted:#566570; --line:#ccd4d9;
+  --accent:#f2a900; --accent-ink:#1b1500; --bar:#232b31; --bar-ink:#f1f4f6; --bar-field:#313c44; --bar-line:#47545e;
+  --danger:#b3261e;
+  --c-rw:#2563a8; --c-sw:#8a5a2b; --c-strom:#c23b2e; --c-tele:#7a3fa0; --c-wasser:#0f8599; --c-gas:#8a6a00; --c-son:#566570;
+  --tabh:62px;
+  --font-d:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --font-b:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14191d; --surface:#1d242a; --surface2:#27313a; --ink:#e8edf0; --muted:#98a5ae; --line:#34414b;
+    --accent:#f2b51f; --accent-ink:#1b1500; --bar:#0e1215; --bar-ink:#f1f4f6; --bar-field:#222c34; --bar-line:#3a4852;
+    --danger:#ff8a80;
+    --c-rw:#6fa8ec; --c-sw:#c99a63; --c-strom:#ff8a7a; --c-tele:#c79bea; --c-wasser:#4fc3d6; --c-gas:#e2c34a; --c-son:#98a5ae;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14191d; --surface:#1d242a; --surface2:#27313a; --ink:#e8edf0; --muted:#98a5ae; --line:#34414b;
+  --accent:#f2b51f; --accent-ink:#1b1500; --bar:#0e1215; --bar-ink:#f1f4f6; --bar-field:#222c34; --bar-line:#3a4852;
+  --danger:#ff8a80;
+  --c-rw:#6fa8ec; --c-sw:#c99a63; --c-strom:#ff8a7a; --c-tele:#c79bea; --c-wasser:#4fc3d6; --c-gas:#e2c34a; --c-son:#98a5ae;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 var(--font-b);padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 96px);-webkit-text-size-adjust:100%}
+body.lock{overflow:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:10}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.g{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.w{max-width:760px;margin-left:auto;margin-right:auto}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:var(--bar-ink)}
+.top .inner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:12px}
+.brand{font:700 22px/1 var(--font-d);text-transform:uppercase;letter-spacing:.09em}
+.bs{display:flex;gap:8px;flex:1 1 240px;min-width:0}
+.bs select{flex:1;min-width:0;min-height:46px;border-radius:10px;border:1px solid var(--bar-line);background:var(--bar-field);color:var(--bar-ink);padding:0 12px;font-weight:600}
+.icon-btn{flex:none;width:46px;min-height:46px;border-radius:10px;border:1px solid var(--bar-line);background:var(--bar-field);color:var(--bar-ink);font-size:26px;line-height:1;cursor:pointer}
+
+main{padding-block:14px}
+.bsinfo{margin:2px 0 4px;color:var(--muted);font-size:15px}
+.bsinfo b{color:var(--ink);font-weight:700}
+.note{background:var(--surface2);background:color-mix(in srgb,var(--accent) 20%,var(--surface));border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
+.empty{padding:22px 2px;color:var(--muted)}
+.empty h2{margin:0 0 6px;font:700 26px var(--font-d);text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
+.empty p{margin:0 0 16px;max-width:46ch}
+
+.day{display:flex;justify-content:space-between;gap:12px;margin:20px 2px 8px;font:600 16px var(--font-d);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.list li+li{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;background:none;border:0;text-align:left;cursor:pointer}
+.row:active{background:var(--surface2)}
+.row-main{flex:1;min-width:0}
+.row-title{font-weight:600;overflow-wrap:anywhere}
+.row-sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:2px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.qty{flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.qty b{font:700 26px/1 var(--font-d)}
+.qty span{display:block;color:var(--muted);font-size:13px}
+
+.sys{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600;color:var(--c);background:var(--surface2);background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+.sys i,.chip i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+.kpis div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpis b{display:block;font:700 32px/1 var(--font-d);font-variant-numeric:tabular-nums}
+.kpis span{display:block;margin-top:4px;color:var(--muted);font-size:13px}
+.sec{margin:26px 2px 10px;font:700 22px var(--font-d);text-transform:uppercase;letter-spacing:.05em}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.muted{color:var(--muted);font-size:14px}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{padding:8px 14px;text-align:left;font:600 12px var(--font-b);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tbl td{padding:10px 14px;border-top:1px solid var(--line)}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .inner{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:var(--tabh);border:0;border-top:3px solid transparent;background:none;color:var(--muted);font-size:10.5px;font-weight:600;padding:0;min-width:0;cursor:pointer}
+.tabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected="true"]{color:var(--ink);border-top-color:var(--accent)}
+.fab{position:fixed;z-index:15;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 14px);min-height:56px;padding:0 24px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font:700 22px var(--font-d);text-transform:uppercase;letter-spacing:.06em;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer}
+
+.sheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,14,17,.55)}
+.panel{width:100%;max-width:640px;max-height:92%;overflow-y:auto;background:var(--surface);border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.phead h2{margin:0;font:700 26px var(--font-d);text-transform:uppercase;letter-spacing:.05em}
+.phead .x{width:44px;min-height:44px;border-color:var(--line);background:var(--surface2);color:var(--ink)}
+.f{display:grid;gap:14px}
+.fld{min-width:0}
+.lab{display:block;margin-bottom:6px;font:600 13px var(--font-b);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.f input,.f select{width:100%;min-height:50px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.f input[hidden],.f select[hidden]{display:none}
+.mt{margin-top:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);font-weight:600;font-size:15px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--c);background:var(--surface2);background:color-mix(in srgb,var(--c) 20%,var(--surface))}
+.step{display:flex;gap:8px;align-items:stretch}
+.step input{text-align:center;font:700 26px var(--font-d);font-variant-numeric:tabular-nums}
+.sq{flex:none;width:56px;padding:0;font-size:26px}
+.btn{min-height:50px;padding:0 18px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);font-weight:700;font-size:17px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+.btn[disabled]{opacity:.55;cursor:default}
+.actions{display:grid;gap:10px;margin-top:6px}
+main .actions{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.err{margin:0;color:var(--danger);font-weight:600}
+.calc{margin:0;padding:12px 14px;border-radius:10px;background:var(--surface2);font-variant-numeric:tabular-nums}
+.calc b{font:700 24px var(--font-d)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 84px);z-index:40;max-width:calc(100% - 32px);padding:10px 16px;border-radius:10px;background:var(--bar);color:var(--bar-ink);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.sheet:not([hidden])~.toast{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.ph,.sk{display:block;position:relative;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);cursor:pointer;text-align:left;min-width:0}
+.ph img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--surface2)}
+.ph span{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.sk img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:#fff;border-bottom:1px solid var(--line)}
+.sk b{display:block;padding:8px 10px 0;font-weight:700;overflow-wrap:anywhere}
+.sk span{display:block;padding:0 10px 8px;color:var(--muted);font-size:13px}
+.big{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:10px;background:var(--surface2)}
+.pad{padding:12px 14px;display:grid;gap:10px}
+.pad p{margin:0}
+.panel.wide{max-width:900px}
+.phead .sk-title{flex:1;min-width:0;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:700 20px var(--font-d)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.tb{min-height:44px;min-width:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);font-weight:600;cursor:pointer}
+.tb[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.dot{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;border:3px solid var(--line);background:var(--c);cursor:pointer}
+.dot[aria-pressed="true"]{border-color:var(--ink)}
+.cv-wrap{position:relative;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;line-height:0}
+#cv{display:block;width:100%;height:auto;aspect-ratio:3/2;touch-action:none;cursor:crosshair}
+.cv-txt{position:absolute;min-width:140px;max-width:70%;height:44px;padding:0 6px;border:1.5px dashed var(--accent);background:rgba(255,255,255,.92);font:600 20px Barlow,Arial,sans-serif;line-height:normal}
+.lvrow{display:flex;align-items:stretch}
+.chk{flex:none;width:56px;border:0;background:none;cursor:pointer;position:relative}
+.chk::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid var(--muted);border-radius:7px}
+.chk[aria-pressed="true"]::before{background:var(--accent);border-color:var(--accent)}
+.chk[aria-pressed="true"]::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:13px;margin:-9px 0 0 -3px;border:solid var(--accent-ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.lvrow.done .row-title{text-decoration:line-through;color:var(--muted)}
+.bar{height:5px;border-radius:3px;background:var(--surface2);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.f textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:14px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.lvf{margin:0 0 10px}
+.tabs button span{max-width:100%;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lang-btn{width:auto;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700}.lang-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.langlist{display:grid;gap:10px}.langlist .btn{text-align:left;display:flex;justify-content:space-between;align-items:center}.langlist .btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;color:var(--c);background:var(--surface2);background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.sig-wrap{border:1.5px solid var(--line);border-radius:10px;background:#fff;line-height:0;overflow:hidden}
+#sigcv{display:block;width:100%;height:auto;aspect-ratio:3/1;touch-action:none;cursor:crosshair}
+.rtbl{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 10px}.rtbl th,.rtbl td{padding:6px 8px;border-top:1px solid var(--line);text-align:left;vertical-align:top}.rtbl th{font-size:12px;color:var(--muted);text-transform:uppercase}
+.panel h3{margin:14px 0 4px;font:700 18px var(--font-d);text-transform:uppercase;letter-spacing:.04em}
+@media (prefers-reduced-motion:no-preference){.panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+
+<header class="top"><div class="inner g w">
+  <div class="brand" id="brand">Baustellenbuch</div>
+  <div class="bs">
+    <select id="bsSel" aria-label="Baustelle"></select>
+    <button type="button" class="icon-btn" id="bsNew" aria-label="Neue Baustelle anlegen">+</button>
+    <button type="button" class="icon-btn lang-btn" id="langBtn" aria-label="Sprache"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.7 5.7 3.7 9s-1.2 6.3-3.7 9c-2.5-2.7-3.7-5.7-3.7-9S9.5 5.7 12 3z"/></svg><span id="langCode">DE</span></button>
+  </div>
+</div></header>
+
+<main class="g w" id="main"><p class="empty">Daten werden geladen …</p></main>
+
+<nav class="tabs" aria-label="Bereiche"><div class="inner g w" role="tablist" id="tabs"></div></nav>
+<button type="button" class="fab" id="fab" hidden>+ Neu</button>
+
+<div class="sheet" id="sheet" hidden><div class="panel g" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<input type="file" id="photoIn" accept="image/*" multiple hidden>
+<input type="file" id="bsIn" accept=".json,application/json" hidden>
+<input type="file" id="packIn" accept=".zip,application/zip" hidden>
+
+<script>(function(){
+  var DB='baustellenbuch-offline',cache={},urls={},subs={},idb=null,ready=null;
+  window.__blobUrls=urls;
+  function open(){return new Promise(function(res,rej){var r=indexedDB.open(DB,1);r.onupgradeneeded=function(){var d=r.result;d.createObjectStore('docs',{keyPath:'k'});d.createObjectStore('blobs')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+  function tx(store,mode,fn){return new Promise(function(res,rej){var t=idb.transaction(store,mode);fn(t.objectStore(store));t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}})}
+  function load(){
+    return open().then(function(d){
+      idb=d;
+      return new Promise(function(res,rej){
+        var t=idb.transaction(['docs','blobs'],'readonly');
+        t.objectStore('docs').openCursor().onsuccess=function(e){var c=e.target.result;if(c){var v=c.value;(cache[v.col]=cache[v.col]||{})[v.id]=v.data;c.continue()}};
+        t.objectStore('blobs').openCursor().onsuccess=function(e){var c=e.target.result;if(c){urls[c.key]=URL.createObjectURL(c.value);c.continue()}};
+        t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)};
+      });
+    }).then(function(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}});
+  }
+  function emit(col){(subs[col]||[]).forEach(function(f){f()})}
+  function snap(col){var o=cache[col]||{};return {docs:Object.keys(o).map(function(id){return {id:id,data:function(){return o[id]}}}),metadata:{fromCache:false,hasPendingWrites:false}}}
+  var dbApi={collection:function(col){return {
+    onSnapshot:function(next){var f=function(){next(snap(col))};(subs[col]=subs[col]||[]).push(f);setTimeout(f,0);return function(){subs[col]=subs[col].filter(function(x){return x!==f})}},
+    doc:function(id){return {
+      set:function(data){var c=cache[col]=cache[col]||{};c[id]=JSON.parse(JSON.stringify(data));emit(col);return tx('docs','readwrite',function(s){s.put({k:col+'/'+id,col:col,id:id,data:c[id]})})},
+      delete:function(){if(cache[col])delete cache[col][id];emit(col);return tx('docs','readwrite',function(s){s.delete(col+'/'+id)})}
+    }}
+  }}};
+  var assetsApi={
+    upload:function(blob){var id=Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)),function(b){return ('0'+b.toString(16)).slice(-2)}).join('');
+      return tx('blobs','readwrite',function(s){s.put(blob,id)}).then(function(){urls[id]=URL.createObjectURL(blob);return {id:id,url:urls[id],sizeBytes:blob.size,contentType:blob.type}})},
+    delete:function(id){return tx('blobs','readwrite',function(s){s.delete(id)}).then(function(){if(urls[id]){URL.revokeObjectURL(urls[id]);delete urls[id]}})}
+  };
+  var MIME={csv:'text/csv;charset=utf-8',html:'text/html;charset=utf-8'};
+  var dlApi={save:function(o){
+    var ext=String(o.filename).split('.').pop().toLowerCase();
+    var blob=o.data instanceof Blob?o.data:new Blob([o.data],{type:MIME[ext]||'application/octet-stream'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=o.filename;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+    return Promise.resolve({status:'saved'});
+  }};
+  window.claude={use:function(name){
+    if(name==='db'||name==='assets'){ready=ready||load();return ready.then(function(){return name==='db'?dbApi:assetsApi})}
+    if(name==='downloads')return Promise.resolve(dlApi);
+    return Promise.resolve(null);
+  }};
+})();
+</script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- Sprachen ---------- */
+/* Anzeige in der gewählten Sprache. Gespeichert und exportiert wird immer Deutsch. */
+const LANGS=[['de','Deutsch'],['ro','Română'],['tr','Türkçe'],['sq','Shqip'],['sr','Srpski'],['hr','Hrvatski']];
+const LANGDE={de:'Deutsch',ro:'Rumänisch',tr:'Türkisch',sq:'Albanisch',sr:'Serbisch',hr:'Kroatisch'};
+const LOC={de:'de-DE',ro:'ro-RO',tr:'tr-TR',sq:'sq-AL',sr:'sr-Latn-RS',hr:'hr-HR'};
+const LI={ro:1,tr:2,sq:3,sr:4,hr:5};
+/* Spalten: Deutsch | Rumänisch | Türkisch | Albanisch | Serbisch | Kroatisch */
+const TR_ROWS=[
+["Baustellenbuch","Jurnal de șantier","Şantiye defteri","Libri i kantierit","Građevinski dnevnik","Građevinski dnevnik"],
+["Baustelle","Șantier","Şantiye","Kantieri","Gradilište","Gradilište"],
+["Neue Baustelle anlegen","Adaugă șantier nou","Yeni şantiye ekle","Shto kantier të ri","Dodaj novo gradilište","Dodaj novo gradilište"],
+["Sprache","Limba","Dil","Gjuha","Jezik","Jezik"],
+["Sprache wählen","Alege limba","Dil seç","Zgjidh gjuhën","Izaberi jezik","Odaberi jezik"],
+["Material, Maschinen und Auswahlfelder kommen im Export immer auf Deutsch heraus. Eigene Notizen bleiben im Original und werden in der Datei mit ihrer Sprache markiert.","Materialele, utilajele și câmpurile de selecție apar în export mereu în germană. Notele proprii rămân în original și sunt marcate în fișier cu limba lor.","Malzeme, makineler ve seçim alanları dışa aktarımda her zaman Almanca çıkar. Kendi notların orijinal kalır ve dosyada dilleriyle işaretlenir.","Materialet, makinat dhe fushat e zgjedhjes dalin në eksport gjithmonë në gjermanisht. Shënimet e tua mbeten në origjinal dhe në skedar shënohen me gjuhën e tyre.","Materijal, mašine i polja za izbor u izvozu su uvek na nemačkom. Tvoje napomene ostaju u originalu i u fajlu su označene jezikom.","Materijal, strojevi i polja za odabir u izvozu su uvijek na njemačkom. Tvoje napomene ostaju u izvorniku i u datoteci su označene jezikom."],
+["Dateien und Bericht werden immer auf Deutsch erstellt.","Fișierele și raportul se creează întotdeauna în germană.","Dosyalar ve rapor her zaman Almanca oluşturulur.","Skedarët dhe raporti krijohen gjithmonë në gjermanisht.","Fajlovi i izveštaj se uvek prave na nemačkom.","Datoteke i izvješće uvijek se izrađuju na njemačkom."],
+["Bereiche","Secțiuni","Bölümler","Seksionet","Odeljci","Odjeljci"],
+["Daten werden geladen …","Se încarcă datele …","Veriler yükleniyor …","Të dhënat po ngarkohen …","Učitavanje podataka …","Učitavanje podataka …"],
+["+ Neu","+ Nou","+ Yeni","+ I ri","+ Novo","+ Novo"],
+["Keine Baustelle","Niciun șantier","Şantiye yok","Asnjë kantier","Nema gradilišta","Nema gradilišta"],
+["Ohne Datum","Fără dată","Tarihsiz","Pa datë","Bez datuma","Bez datuma"],
+["Heute","Azi","Bugün","Sot","Danas","Danas"],
+["Die gemeinsame Datenablage ist hier nicht verfügbar. Einträge bleiben nur in diesem Browser gespeichert.","Stocarea comună a datelor nu este disponibilă aici. Înregistrările rămân salvate doar în acest browser.","Ortak veri deposu burada kullanılamıyor. Kayıtlar yalnızca bu tarayıcıda saklanır.","Ruajtja e përbashkët e të dhënave nuk është e disponueshme këtu. Regjistrimet ruhen vetëm në këtë shfletues.","Zajedničko skladište podataka ovde nije dostupno. Unosi ostaju sačuvani samo u ovom pregledaču.","Zajednička pohrana podataka ovdje nije dostupna. Unosi ostaju spremljeni samo u ovom pregledniku."],
+["Die Daten sind noch nicht erreichbar. Prüfe die Internetverbindung, die Anzeige kann veraltet sein.","Datele nu sunt încă accesibile. Verifică conexiunea la internet, afișarea poate fi învechită.","Verilere henüz ulaşılamıyor. İnternet bağlantısını kontrol et, gösterilenler güncel olmayabilir.","Të dhënat ende nuk janë të arritshme. Kontrollo lidhjen me internetin, pamja mund të jetë e vjetëruar.","Podaci još nisu dostupni. Proveri internet vezu, prikaz možda nije ažuran.","Podaci još nisu dostupni. Provjeri internetsku vezu, prikaz možda nije ažuran."],
+["Noch keine Baustelle","Încă niciun șantier","Henüz şantiye yok","Ende asnjë kantier","Još nema gradilišta","Još nema gradilišta"],
+["Lege zuerst eine Baustelle an. Aufmaß, Stunden und Maschinen werden dann dieser Baustelle zugeordnet.","Adaugă mai întâi un șantier. Măsurătorile, orele și utilajele vor fi apoi atribuite acestui șantier.","Önce bir şantiye ekle. Metraj, saatler ve makineler bu şantiyeye kaydedilir.","Shto fillimisht një kantier. Matjet, orët dhe makinat do t'i caktohen këtij kantieri.","Prvo dodaj gradilište. Izmere, sati i mašine se zatim vezuju za to gradilište.","Prvo dodaj gradilište. Izmjera, sati i strojevi zatim se pridružuju tom gradilištu."],
+["Baustelle anlegen","Adaugă șantier","Şantiye ekle","Shto kantier","Dodaj gradilište","Dodaj gradilište"],
+["Fotos können hier nicht gespeichert werden, weil der Zugriff auf die Dateiablage fehlt. Als Mitwirkender oder Bearbeiter dieser Seite funktioniert es.","Pozele nu pot fi salvate aici, deoarece lipsește accesul la stocarea fișierelor.","Dosya deposuna erişim olmadığı için fotoğraflar burada kaydedilemiyor.","Fotot nuk mund të ruhen këtu, sepse mungon qasja në ruajtjen e skedarëve.","Slike se ovde ne mogu sačuvati jer nema pristupa skladištu fajlova.","Fotografije se ovdje ne mogu spremiti jer nema pristupa pohrani datoteka."],
+["Noch kein Aufmaß erfasst. Tippe auf „+ Neu“, wähle Leitungssystem, Material und Menge.","Încă nicio măsurătoare. Apasă „+ Măsurătoare”, alege rețeaua, materialul și cantitatea.","Henüz metraj girilmedi. „+ Metraj“ düğmesine bas, hat sistemini, malzemeyi ve miktarı seç.","Ende asnjë matje. Shtyp „+ Matje“, zgjidh sistemin e linjës, materialin dhe sasinë.","Još nema izmera. Dodirni „+ Izmera“, izaberi vrstu voda, materijal i količinu.","Još nema izmjere. Dodirni „+ Izmjera“, odaberi vrstu voda, materijal i količinu."],
+["Noch keine Stunden erfasst. Tippe auf „+ Neu“ und trage Beginn und Ende ein.","Încă nicio oră înregistrată. Apasă „+ Ore” și introdu începutul și sfârșitul.","Henüz saat girilmedi. „+ Saat“ düğmesine bas, başlangıç ve bitişi gir.","Ende asnjë orë e regjistruar. Shtyp „+ Orë“ dhe shkruaj fillimin dhe mbarimin.","Još nema unetih sati. Dodirni „+ Sati“ i unesi početak i kraj.","Još nema unesenih sati. Dodirni „+ Sati“ i unesi početak i kraj."],
+["Noch keine Maschine eingetragen. Tippe auf „+ Neu“ und wähle die Maschine mit ihren Einsatzstunden.","Încă niciun utilaj înregistrat. Apasă „+ Utilaj” și alege utilajul cu orele de funcționare.","Henüz makine girilmedi. „+ Makine“ düğmesine bas, makineyi ve çalışma saatlerini seç.","Ende asnjë makinë e regjistruar. Shtyp „+ Makinë“ dhe zgjidh makinën me orët e punës.","Još nema unetih mašina. Dodirni „+ Mašina“ i izaberi mašinu sa radnim satima.","Još nema unesenih strojeva. Dodirni „+ Stroj“ i odaberi stroj s radnim satima."],
+["Noch keine Skizze. Tippe auf „+ Skizze“ und zeichne mit Finger oder Stift.","Încă nicio schiță. Apasă „+ Schiță” și desenează cu degetul sau cu creionul.","Henüz kroki yok. „+ Kroki“ düğmesine bas, parmakla veya kalemle çiz.","Ende asnjë skicë. Shtyp „+ Skicë“ dhe vizato me gisht ose me laps.","Još nema skica. Dodirni „+ Skica“ i crtaj prstom ili olovkom.","Još nema skica. Dodirni „+ Skica“ i crtaj prstom ili olovkom."],
+["Noch keine Fotos. Tippe auf „+ Foto“ und mache ein Foto oder wähle eines aus.","Încă nicio poză. Apasă „+ Poză” și fă o poză sau alege una.","Henüz fotoğraf yok. „+ Foto“ düğmesine bas, fotoğraf çek veya seç.","Ende asnjë foto. Shtyp „+ Foto“ dhe bëj një foto ose zgjidh një.","Još nema slika. Dodirni „+ Slika“ i slikaj ili izaberi sliku.","Još nema fotografija. Dodirni „+ Foto“ i snimi ili odaberi fotografiju."],
+["Noch kein LV. Tippe auf „LV einfügen“ und füge die Positionen aus Excel ein, oder lege einzelne Positionen mit „+ Position“ an.","Încă nicio listă de poziții. Apasă „Inserează poziții” și lipește pozițiile din Excel sau adaugă poziții una câte una cu „+ Poziție”.","Henüz pozisyon listesi yok. „Pozisyonları yapıştır“ düğmesine bas ve Excel'den yapıştır ya da „+ Pozisyon“ ile tek tek ekle.","Ende asnjë listë pozicionesh. Shtyp „Ngjit pozicionet“ dhe ngjit pozicionet nga Excel, ose shto një nga një me „+ Pozicion“.","Još nema predmera. Dodirni „Ubaci pozicije“ i nalepi pozicije iz Excela ili dodaj pojedinačne sa „+ Pozicija“.","Još nema troškovnika. Dodirni „Umetni stavke“ i zalijepi stavke iz Excela ili dodaj pojedinačne s „+ Stavka“."],
+["+ Aufmaß","+ Măsurătoare","+ Metraj","+ Matje","+ Izmera","+ Izmjera"],
+["+ Stunden","+ Ore","+ Saat","+ Orë","+ Sati","+ Sati"],
+["+ Maschine","+ Utilaj","+ Makine","+ Makinë","+ Mašina","+ Stroj"],
+["+ Skizze","+ Schiță","+ Kroki","+ Skicë","+ Skica","+ Skica"],
+["+ Foto","+ Poză","+ Foto","+ Foto","+ Slika","+ Foto"],
+["+ Position","+ Poziție","+ Pozisyon","+ Pozicion","+ Pozicija","+ Stavka"],
+/* Tabs */
+["Aufmaß","Măsurători","Metraj","Matjet","Izmera","Izmjera"],
+["Stunden","Ore","Saatler","Orët","Sati","Sati"],
+["Maschinen","Utilaje","Makineler","Makinat","Mašine","Strojevi"],
+["LV","Poziții","Liste","Lista","Pozicije","Stavke"],
+["Skizzen","Schițe","Krokiler","Skica","Skice","Skice"],
+["Fotos","Poze","Foto","Foto","Slike","Slike"],
+["Bericht","Raport","Rapor","Raporti","Izveštaj","Izvješće"],
+/* Leitungssysteme */
+["Regenwasser","Apă pluvială","Yağmur suyu","Ujë shiu","Kišnica","Oborinska voda"],
+["Schmutzwasser","Apă uzată","Atık su","Ujëra të zeza","Fekalna kanalizacija","Otpadna voda"],
+["Strom","Curent","Elektrik","Rrymë","Struja","Struja"],
+["Wasser","Apă","Su","Ujë","Voda","Voda"],
+["Gas","Gaz","Gaz","Gaz","Gas","Plin"],
+["Sonstige","Altele","Diğer","Të tjera","Ostalo","Ostalo"],
+/* Materialgruppen und Material */
+["Rohre","Țevi","Borular","Tuba","Cevi","Cijevi"],
+["Formstücke und Zubehör","Fitinguri și accesorii","Ek parçalar ve aksesuarlar","Rakorderi dhe aksesorë","Fazonski komadi i pribor","Fazonski komadi i pribor"],
+["Eigene","Proprii","Özel","Të shtuara","Sopstveni","Vlastiti"],
+["KG-Rohr","Țeavă KG","KG borusu","Tub KG","KG cev","KG cijev"],
+["Leerrohr","Tub de protecție","Kablo koruma borusu","Tub mbrojtës","Zaštitna cev","Zaštitna cijev"],
+["SML-Rohr","Țeavă SML","SML borusu","Tub SML","SML cev","SML cijev"],
+["Bogen 45°","Cot 45°","Dirsek 45°","Bërryl 45°","Koleno 45°","Koljeno 45°"],
+["Bogen 30°","Cot 30°","Dirsek 30°","Bërryl 30°","Koleno 30°","Koljeno 30°"],
+["Bogen 15°","Cot 15°","Dirsek 15°","Bërryl 15°","Koleno 15°","Koljeno 15°"],
+["Doppelmuffe","Mufă dublă","Çift muf","Mufë e dyfishtë","Dupla spojnica","Dvostruka spojnica"],
+["Abzweig","Ramificație","Branşman","Degëzim","Račva","Račva"],
+["Reduzierung","Reducție","Redüksiyon","Reduktim","Redukcija","Redukcija"],
+["Übergang KG auf SML","Trecere KG la SML","KG'den SML'ye geçiş","Kalim KG në SML","Prelaz KG na SML","Prijelaz KG na SML"],
+["Deckel","Capac","Kapak","Kapak","Poklopac","Poklopac"],
+["Mauerkragen","Guler de etanșare perete","Duvar geçiş contası","Jakë muri","Zidna kragna","Zidni ovratnik"],
+["Doymadichtung","Garnitură Doyma","Doyma contası","Guarnicion Doyma","Doyma zaptivka","Doyma brtva"],
+["Kernbohrung","Carotare","Karot delme","Shpim me karotë","Bušenje krunom","Bušenje krunom"],
+["Fixzement","Ciment rapid","Hızlı çimento","Çimento e shpejtë","Brzovezujući cement","Brzovezujući cement"],
+["Schachtdeckel Klasse B","Capac cămin clasa B","Rögar kapağı B sınıfı","Kapak pusete klasa B","Poklopac šahta klasa B","Poklopac okna klasa B"],
+["Schachtabdeckung Klasse D","Capac carosabil cămin clasa D","Rögar kapağı D sınıfı","Mbulesë pusete klasa D","Šahtni poklopac klasa D","Pokrov okna klasa D"],
+["Abgang","Ieșire","Çıkış","Dalje","Izlaz","Izlaz"],
+["Reduziert auf","Redus la","İndirgenen çap","Reduktuar në","Redukovano na","Reducirano na"],
+["Nennweite","Diametru nominal","Nominal çap","Diametri nominal","Nazivni prečnik","Nazivni promjer"],
+/* Maschinen */
+["Minibagger","Miniexcavator","Mini ekskavatör","Mini-ekskavator","Mini bager","Mini bager"],
+["Mobilbagger","Excavator pe roți","Lastikli ekskavatör","Ekskavator me goma","Bager točkaš","Bager na kotačima"],
+["Kettenbagger","Excavator pe șenile","Paletli ekskavatör","Ekskavator me zinxhirë","Bager guseničar","Bager na gusjenicama"],
+["Radlader","Încărcător frontal","Lastikli yükleyici","Ngarkues me goma","Utovarivač","Utovarivač"],
+["Dumper","Dumper","Damper","Damper","Damper","Damper"],
+["LKW","Camion","Kamyon","Kamion","Kamion","Kamion"],
+["Rüttelplatte","Placă compactoare","Kompaktör plaka","Pllakë vibruese","Vibro ploča","Vibro ploča"],
+["Walze","Cilindru compactor","Silindir","Rrul","Valjak","Valjak"],
+["Stampfer","Mai compactor","Kurbağa tokmak","Ngjeshës","Vibro nabijač","Vibro nabijač"],
+/* Einheiten (nur Anzeige) */
+["lfm","ml","m","m","m","m"],
+["Stk","buc","adet","copë","kom","kom"],
+["Std","ore","saat","orë","h","h"],
+/* Listen und Bericht-Tab */
+["{n} Position","{n} poziție","{n} kalem","{n} pozicion","{n} pozicija","{n} stavka"],
+["{n} Positionen","{n} poziții","{n} kalem","{n} pozicione","{n} pozicija","{n} stavki"],
+["Position","Poziție","Kalem","Pozicioni","Pozicija","Stavka"],
+["Pause","Pauză","Mola","Pushim","Pauza","Stanka"],
+["Aufmaß-Positionen","Poziții măsurate","Metraj kalemleri","Pozicione matjesh","Stavke izmere","Stavke izmjere"],
+["Arbeitsstunden","Ore de lucru","Çalışma saatleri","Orë pune","Radni sati","Radni sati"],
+["Maschinen-Std","Ore utilaje","Makine saatleri","Orë makinash","Sati mašina","Sati strojeva"],
+["Aufmaß nach Leitungssystem","Măsurători pe rețele","Hat sistemine göre metraj","Matjet sipas sistemit të linjës","Izmera po vrsti voda","Izmjera po vrsti voda"],
+["Noch kein Aufmaß erfasst.","Încă nicio măsurătoare.","Henüz metraj girilmedi.","Ende asnjë matje.","Još nema izmera.","Još nema izmjere."],
+["{n} Eintrag","{n} înregistrare","{n} kayıt","{n} regjistrim","{n} unos","{n} unos"],
+["{n} Einträge","{n} înregistrări","{n} kayıt","{n} regjistrime","{n} unosa","{n} unosa"],
+["Menge","Cantitate","Miktar","Sasia","Količina","Količina"],
+["Einheit","Unitate","Birim","Njësia","Jedinica","Jedinica"],
+["Stunden nach Person","Ore pe persoană","Kişiye göre saatler","Orët sipas personit","Sati po osobi","Sati po osobi"],
+["Noch keine Stunden erfasst.","Încă nicio oră înregistrată.","Henüz saat girilmedi.","Ende asnjë orë e regjistruar.","Još nema unetih sati.","Još nema unesenih sati."],
+["Person","Persoană","Kişi","Personi","Osoba","Osoba"],
+["Tage","Zile","Gün","Ditë","Dani","Dani"],
+["Noch keine Maschine eingetragen.","Încă niciun utilaj înregistrat.","Henüz makine girilmedi.","Ende asnjë makinë e regjistruar.","Još nema unetih mašina.","Još nema unesenih strojeva."],
+["Maschine","Utilaj","Makine","Makina","Mašina","Stroj"],
+["Einsätze","Utilizări","Kullanım","Përdorime","Angažovanja","Angažmani"],
+["CSV und Baustelle","CSV și șantier","CSV ve şantiye","CSV dhe kantieri","CSV i gradilište","CSV i gradilište"],
+["Aufmaß als CSV","Măsurători ca CSV","Metraj CSV olarak","Matjet si CSV","Izmera kao CSV","Izmjera kao CSV"],
+["Stunden als CSV","Ore ca CSV","Saatler CSV olarak","Orët si CSV","Sati kao CSV","Sati kao CSV"],
+["Maschinen als CSV","Utilaje ca CSV","Makineler CSV olarak","Makinat si CSV","Mašine kao CSV","Strojevi kao CSV"],
+["Baustelle bearbeiten","Editează șantierul","Şantiyeyi düzenle","Ndrysho kantierin","Izmeni gradilište","Uredi gradilište"],
+["Weitere Baustelle anlegen","Adaugă alt șantier","Başka şantiye ekle","Shto kantier tjetër","Dodaj još jedno gradilište","Dodaj još jedno gradilište"],
+["Keine Einträge zum Exportieren.","Nu există înregistrări de exportat.","Dışa aktarılacak kayıt yok.","Nuk ka regjistrime për eksport.","Nema unosa za izvoz.","Nema unosa za izvoz."],
+["Datei bereit.","Fișier pregătit.","Dosya hazır.","Skedari është gati.","Fajl je spreman.","Datoteka je spremna."],
+["Export nicht möglich.","Exportul nu este posibil.","Dışa aktarma yapılamadı.","Eksporti nuk është i mundur.","Izvoz nije moguć.","Izvoz nije moguć."],
+/* Formulare */
+["ohne Angabe","fără","belirtilmedi","pa specifikuar","bez podatka","bez podatka"],
+["weniger","mai puțin","azalt","më pak","manje","manje"],
+["mehr","mai mult","artır","më shumë","više","više"],
+["Datum","Data","Tarih","Data","Datum","Datum"],
+["Aufmaß bearbeiten","Editează măsurătoarea","Metrajı düzenle","Ndrysho matjen","Izmeni izmeru","Uredi izmjeru"],
+["Aufmaß erfassen","Înregistrează măsurătoare","Metraj gir","Regjistro matje","Unesi izmeru","Unesi izmjeru"],
+["Leitungssystem","Rețea","Hat sistemi","Sistemi i linjës","Vrsta voda","Vrsta voda"],
+["Material","Material","Malzeme","Materiali","Materijal","Materijal"],
+["+ Eigenes Material …","+ Material propriu …","+ Kendi malzemen …","+ Material tjetër …","+ Drugi materijal …","+ Drugi materijal …"],
+["Bezeichnung","Denumire","Adı","Emërtimi","Naziv","Naziv"],
+["Nennweite / Größe","Diametru / mărime","Çap / boyut","Diametri / madhësia","Prečnik / veličina","Promjer / veličina"],
+["Notiz","Notă","Not","Shënim","Napomena","Napomena"],
+["z. B. Haltung 3","ex. tronson 3","örn. hat 3","p.sh. segmenti 3","npr. deonica 3","npr. dionica 3"],
+["Stunden bearbeiten","Editează orele","Saatleri düzenle","Ndrysho orët","Izmeni sate","Uredi sate"],
+["Stunden erfassen","Înregistrează ore","Saat gir","Regjistro orë","Unesi sate","Unesi sate"],
+["Mitarbeiter","Angajat","Çalışan","Punonjësi","Radnik","Radnik"],
+["Neuer Mitarbeiter","Angajat nou","Yeni çalışan","Punonjës i ri","Novi radnik","Novi radnik"],
+["Von","De la","Başlangıç","Nga","Od","Od"],
+["Bis","Până la","Bitiş","Deri","Do","Do"],
+["Pause min","Pauză min","Mola dk","Pushim min","Pauza min","Stanka min"],
+["Tätigkeit","Activitate","Yapılan iş","Aktiviteti","Aktivnost","Aktivnost"],
+["z. B. Rohrverlegung","ex. pozare țeavă","örn. boru döşeme","p.sh. shtrim tubash","npr. polaganje cevi","npr. polaganje cijevi"],
+["Bitte Beginn, Ende und Pause prüfen.","Verifică începutul, sfârșitul și pauza.","Başlangıç, bitiş ve molayı kontrol et.","Kontrollo fillimin, mbarimin dhe pushimin.","Proveri početak, kraj i pauzu.","Provjeri početak, kraj i stanku."],
+["Arbeitszeit","Timp de lucru","Çalışma süresi","Koha e punës","Radno vreme","Radno vrijeme"],
+["Maschine bearbeiten","Editează utilajul","Makineyi düzenle","Ndrysho makinën","Izmeni mašinu","Uredi stroj"],
+["Maschine eintragen","Înregistrează utilaj","Makine gir","Regjistro makinë","Unesi mašinu","Unesi stroj"],
+["Neue Maschine","Utilaj nou","Yeni makine","Makinë e re","Nova mašina","Novi stroj"],
+["Einsatzstunden","Ore de funcționare","Çalışma saati","Orë pune","Radni sati","Radni sati"],
+["Fahrer","Operator","Operatör","Shoferi","Rukovalac","Rukovatelj"],
+["z. B. Aushub Graben","ex. săpătură șanț","örn. kanal kazısı","p.sh. gërmim kanali","npr. iskop rova","npr. iskop rova"],
+["LV einfügen","Inserează poziții","Pozisyonları yapıştır","Ngjit pozicionet","Ubaci pozicije","Umetni stavke"],
+["Markiere die Positionen in Excel, kopiere sie und füge sie hier ein. Spalten in dieser Reihenfolge: Pos.-Nr., Kurztext, Menge, Einheit, Einheitspreis (optional). Die Positionen werden zu den vorhandenen hinzugefügt.","Selectează pozițiile în Excel, copiază-le și lipește-le aici. Coloane în această ordine: nr. poz., text scurt, cantitate, unitate, preț unitar (opțional). Pozițiile se adaugă la cele existente.","Pozisyonları Excel'de seç, kopyala ve buraya yapıştır. Sütun sırası: poz. no, kısa metin, miktar, birim, birim fiyat (isteğe bağlı). Pozisyonlar mevcut olanlara eklenir.","Shëno pozicionet në Excel, kopjoji dhe ngjiti këtu. Kolonat në këtë renditje: nr. poz., tekst i shkurtër, sasia, njësia, çmimi për njësi (opsional). Pozicionet shtohen te ato ekzistuese.","Označi pozicije u Excelu, kopiraj ih i nalepi ovde. Kolone ovim redom: br. poz., kratki tekst, količina, jedinica, jedinična cena (opciono). Pozicije se dodaju postojećim.","Označi stavke u Excelu, kopiraj ih i zalijepi ovdje. Stupci ovim redom: br. stavke, kratki tekst, količina, jedinica, jedinična cijena (neobavezno). Stavke se dodaju postojećima."],
+["Positionen","Poziții","Pozisyonlar","Pozicionet","Pozicije","Stavke"],
+["Noch nichts eingefügt.","Încă nimic lipit.","Henüz bir şey yapıştırılmadı.","Ende asgjë e ngjitur.","Još ništa nije ubačeno.","Još ništa nije umetnuto."],
+["{n} Positionen erkannt","{n} poziții recunoscute","{n} pozisyon tanındı","{n} pozicione të njohura","Prepoznato pozicija: {n}","Prepoznato stavki: {n}"],
+["{n} Zeilen übersprungen (Überschriften oder ohne Menge).","{n} rânduri sărite (titluri sau fără cantitate).","{n} satır atlandı (başlıklar veya miktarsız).","{n} rreshta u anashkaluan (tituj ose pa sasi).","Preskočeno redova: {n} (naslovi ili bez količine).","Preskočeno redaka: {n} (naslovi ili bez količine)."],
+["Keine Position erkannt. Bitte Spalten mit Tabulator oder Semikolon trennen.","Nicio poziție recunoscută. Separă coloanele cu Tab sau punct și virgulă.","Pozisyon tanınmadı. Sütunları Tab veya noktalı virgülle ayır.","Asnjë pozicion i njohur. Ndaji kolonat me Tab ose pikëpresje.","Nijedna pozicija nije prepoznata. Odvoj kolone tabulatorom ili tačkom i zarezom.","Nijedna stavka nije prepoznata. Odvoji stupce tabulatorom ili točkom sa zarezom."],
+["Position bearbeiten","Editează poziția","Pozisyonu düzenle","Ndrysho pozicionin","Izmeni poziciju","Uredi stavku"],
+["Position anlegen","Adaugă poziție","Pozisyon ekle","Shto pozicion","Dodaj poziciju","Dodaj stavku"],
+["Pos.-Nr.","Nr. poz.","Poz. no","Nr. poz.","Br. poz.","Br. stavke"],
+["Kurztext","Text scurt","Kısa metin","Tekst i shkurtër","Kratki tekst","Kratki tekst"],
+["Soll-Menge","Cantitate planificată","Planlanan miktar","Sasia e planifikuar","Planirana količina","Planirana količina"],
+["Einheitspreis (€)","Preț unitar (€)","Birim fiyat (€)","Çmimi për njësi (€)","Jedinična cena (€)","Jedinična cijena (€)"],
+["Foto","Poză","Fotoğraf","Foto","Slika","Fotografija"],
+["Beschriftung","Descriere","Açıklama","Përshkrimi","Opis","Opis"],
+["z. B. Schacht 2 vor dem Verfüllen","ex. cămin 2 înainte de umplere","örn. 2 nolu rögar dolgudan önce","p.sh. puseta 2 para mbushjes","npr. šaht 2 pre zatrpavanja","npr. okno 2 prije zatrpavanja"],
+["Neue Baustelle","Șantier nou","Yeni şantiye","Kantier i ri","Novo gradilište","Novo gradilište"],
+["Auftraggeber","Beneficiar","İşveren","Investitori","Investitor","Naručitelj"],
+["Art der Arbeit","Tipul lucrării","İşin türü","Lloji i punës","Vrsta radova","Vrsta radova"],
+["Schließen","Închide","Kapat","Mbyll","Zatvori","Zatvori"],
+["Speichern","Salvează","Kaydet","Ruaj","Sačuvaj","Spremi"],
+["Speichern + nächste Position","Salvează + următoarea","Kaydet + sonraki","Ruaj + tjetrin","Sačuvaj + sledeća","Spremi + sljedeća"],
+["Löschen","Șterge","Sil","Fshi","Obriši","Obriši"],
+["Wirklich löschen?","Sigur ștergi?","Gerçekten silinsin mi?","Vërtet ta fshij?","Stvarno obrisati?","Stvarno obrisati?"],
+["Gespeichert","Salvat","Kaydedildi","U ruajt","Sačuvano","Spremljeno"],
+["Gelöscht","Șters","Silindi","U fshi","Obrisano","Obrisano"],
+["Speichern fehlgeschlagen. Bitte noch einmal versuchen.","Salvarea a eșuat. Încearcă din nou.","Kaydetme başarısız. Lütfen tekrar dene.","Ruajtja dështoi. Provo përsëri.","Čuvanje nije uspelo. Pokušaj ponovo.","Spremanje nije uspjelo. Pokušaj ponovno."],
+["Löschen fehlgeschlagen. Bitte noch einmal versuchen.","Ștergerea a eșuat. Încearcă din nou.","Silme başarısız. Lütfen tekrar dene.","Fshirja dështoi. Provo përsëri.","Brisanje nije uspelo. Pokušaj ponovo.","Brisanje nije uspjelo. Pokušaj ponovno."],
+["Speichern fehlgeschlagen.","Salvarea a eșuat.","Kaydetme başarısız.","Ruajtja dështoi.","Čuvanje nije uspelo.","Spremanje nije uspjelo."],
+["Löschen fehlgeschlagen.","Ștergerea a eșuat.","Silme başarısız.","Fshirja dështoi.","Brisanje nije uspelo.","Brisanje nije uspjelo."],
+/* Fehlermeldungen */
+["Bitte ein Leitungssystem wählen.","Alege o rețea.","Lütfen bir hat sistemi seç.","Zgjidh një sistem linje.","Izaberi vrstu voda.","Odaberi vrstu voda."],
+["Bitte eine Bezeichnung für das neue Material eingeben.","Introdu o denumire pentru materialul nou.","Yeni malzeme için bir ad gir.","Shkruaj një emërtim për materialin e ri.","Unesi naziv za novi materijal.","Unesi naziv za novi materijal."],
+["Bitte eine Menge größer 0 eingeben.","Introdu o cantitate mai mare decât 0.","0'dan büyük bir miktar gir.","Shkruaj një sasi më të madhe se 0.","Unesi količinu veću od 0.","Unesi količinu veću od 0."],
+["Bitte ein Datum wählen.","Alege o dată.","Bir tarih seç.","Zgjidh një datë.","Izaberi datum.","Odaberi datum."],
+["Bitte einen Mitarbeiter wählen oder eingeben.","Alege sau introdu un angajat.","Bir çalışan seç veya gir.","Zgjidh ose shkruaj një punonjës.","Izaberi ili unesi radnika.","Odaberi ili unesi radnika."],
+["Die Arbeitszeit ist ungültig. Bitte Beginn, Ende und Pause prüfen.","Timpul de lucru nu este valid. Verifică începutul, sfârșitul și pauza.","Çalışma süresi geçersiz. Başlangıç, bitiş ve molayı kontrol et.","Koha e punës nuk është e vlefshme. Kontrollo fillimin, mbarimin dhe pushimin.","Radno vreme nije ispravno. Proveri početak, kraj i pauzu.","Radno vrijeme nije ispravno. Provjeri početak, kraj i stanku."],
+["Bitte eine Maschine wählen oder eingeben.","Alege sau introdu un utilaj.","Bir makine seç veya gir.","Zgjidh ose shkruaj një makinë.","Izaberi ili unesi mašinu.","Odaberi ili unesi stroj."],
+["Bitte Einsatzstunden größer 0 eingeben.","Introdu ore de funcționare mai mari decât 0.","0'dan büyük çalışma saati gir.","Shkruaj orë pune më shumë se 0.","Unesi radne sate veće od 0.","Unesi radne sate veće od 0."],
+["Es wurde keine Position erkannt. Bitte aus Excel kopieren: Pos.-Nr., Kurztext, Menge, Einheit.","Nu a fost recunoscută nicio poziție. Copiază din Excel: nr. poz., text scurt, cantitate, unitate.","Pozisyon tanınmadı. Excel'den kopyala: poz. no, kısa metin, miktar, birim.","Nuk u njoh asnjë pozicion. Kopjo nga Excel: nr. poz., tekst i shkurtër, sasia, njësia.","Nijedna pozicija nije prepoznata. Kopiraj iz Excela: br. poz., kratki tekst, količina, jedinica.","Nijedna stavka nije prepoznata. Kopiraj iz Excela: br. stavke, kratki tekst, količina, jedinica."],
+["Bitte eine Positionsnummer eingeben.","Introdu un număr de poziție.","Bir pozisyon numarası gir.","Shkruaj një numër pozicioni.","Unesi broj pozicije.","Unesi broj stavke."],
+["Bitte einen Kurztext eingeben.","Introdu un text scurt.","Kısa bir metin gir.","Shkruaj një tekst të shkurtër.","Unesi kratki tekst.","Unesi kratki tekst."],
+["Bitte eine Soll-Menge eingeben (0 oder größer).","Introdu cantitatea planificată (0 sau mai mare).","Planlanan miktarı gir (0 veya daha büyük).","Shkruaj sasinë e planifikuar (0 ose më shumë).","Unesi planiranu količinu (0 ili više).","Unesi planiranu količinu (0 ili više)."],
+["Bitte einen Namen für die Baustelle eingeben.","Introdu un nume pentru șantier.","Şantiye için bir ad gir.","Shkruaj një emër për kantierin.","Unesi naziv gradilišta.","Unesi naziv gradilišta."],
+/* Fotos */
+["Keine Bilddatei erkannt.","Nu a fost recunoscută nicio imagine.","Resim dosyası bulunamadı.","Nuk u njoh asnjë skedar imazhi.","Nije prepoznata nijedna slika.","Nije prepoznata nijedna slika."],
+["Foto {i} von {n} wird gespeichert …","Se salvează poza {i} din {n} …","Fotoğraf {i}/{n} kaydediliyor …","Po ruhet foto {i} nga {n} …","Čuva se slika {i} od {n} …","Sprema se fotografija {i} od {n} …"],
+["Foto gespeichert","Poză salvată","Fotoğraf kaydedildi","Foto u ruajt","Slika sačuvana","Fotografija spremljena"],
+["{n} Fotos gespeichert","{n} poze salvate","{n} fotoğraf kaydedildi","{n} foto u ruajtën","Sačuvano slika: {n}","Spremljeno fotografija: {n}"],
+["{ok} von {n} Fotos gespeichert. Der Rest ging nicht.","{ok} din {n} poze salvate. Restul nu a mers.","{n} fotoğraftan {ok} tanesi kaydedildi. Kalanı olmadı.","U ruajtën {ok} nga {n} foto. Pjesa tjetër jo.","Sačuvano {ok} od {n} slika. Ostale nisu.","Spremljeno {ok} od {n} fotografija. Ostale nisu."],
+/* Skizzen */
+["Stift","Creion","Kalem","Laps","Olovka","Olovka"],
+["Linie","Linie","Çizgi","Vijë","Linija","Linija"],
+["Text","Text","Metin","Tekst","Tekst","Tekst"],
+["Radierer","Radieră","Silgi","Gomë","Gumica","Gumica"],
+["Schwarz","Negru","Siyah","E zezë","Crna","Crna"],
+["Blau","Albastru","Mavi","Blu","Plava","Plava"],
+["Rot","Roșu","Kırmızı","E kuqe","Crvena","Crvena"],
+["Grün","Verde","Yeşil","Jeshile","Zelena","Zelena"],
+["Braun","Maro","Kahverengi","Kafe","Braon","Smeđa"],
+["Dünn","Subțire","İnce","E hollë","Tanko","Tanko"],
+["Mittel","Mediu","Orta","Mesatare","Srednje","Srednje"],
+["Dick","Gros","Kalın","E trashë","Debelo","Debelo"],
+["Titel der Skizze","Titlul schiței","Kroki başlığı","Titulli i skicës","Naziv skice","Naziv skice"],
+["Fertig","Gata","Bitti","Gati","Gotovo","Gotovo"],
+["Speichern und schließen","Salvează și închide","Kaydet ve kapat","Ruaj dhe mbyll","Sačuvaj i zatvori","Spremi i zatvori"],
+["Werkzeuge","Unelte","Araçlar","Mjetet","Alati","Alati"],
+["Zurück","Anulează","Geri al","Zhbëj","Nazad","Natrag"],
+["Raster","Grilă","Izgara","Rrjeta","Mreža","Mreža"],
+["Leeren","Golește","Temizle","Pastro","Očisti","Očisti"],
+["Wirklich leeren?","Sigur golești?","Gerçekten temizlensin mi?","Vërtet ta pastroj?","Stvarno očistiti?","Stvarno očistiti?"],
+["Farbe und Stärke","Culoare și grosime","Renk ve kalınlık","Ngjyra dhe trashësia","Boja i debljina","Boja i debljina"],
+["Zeichenfläche","Suprafață de desen","Çizim alanı","Sipërfaqja e vizatimit","Površina za crtanje","Površina za crtanje"],
+["Mit Finger oder Stift zeichnen. Beim Zeichnen mit dem Stift wird die Handfläche ignoriert. „Fertig“ speichert die Skizze.","Desenează cu degetul sau cu creionul. La desenul cu creionul, palma este ignorată. „Gata” salvează schița.","Parmakla veya kalemle çiz. Kalemle çizerken avuç içi dikkate alınmaz. „Bitti“ krokiyi kaydeder.","Vizato me gisht ose me laps. Kur vizaton me laps, pëllëmba injorohet. „Gati“ e ruan skicën.","Crtaj prstom ili olovkom. Pri crtanju olovkom dlan se zanemaruje. „Gotovo“ čuva skicu.","Crtaj prstom ili olovkom. Pri crtanju olovkom dlan se zanemaruje. „Gotovo“ sprema skicu."],
+["Skizze löschen","Șterge schița","Krokiyi sil","Fshi skicën","Obriši skicu","Obriši skicu"],
+["Skizze","Schiță","Kroki","Skicë","Skica","Skica"],
+["Die Skizze ist zu groß zum Speichern. Bitte teile sie auf zwei Skizzen auf.","Schița este prea mare pentru salvare. Împarte-o în două schițe.","Kroki kaydetmek için çok büyük. Lütfen iki krokiye böl.","Skica është shumë e madhe për t'u ruajtur. Ndaje në dy skica.","Skica je prevelika za čuvanje. Podeli je na dve skice.","Skica je prevelika za spremanje. Podijeli je na dvije skice."],
+["Skizze gespeichert","Schiță salvată","Kroki kaydedildi","Skica u ruajt","Skica sačuvana","Skica spremljena"],
+/* LV */
+["LV-Position (optional)","Poziție din listă (opțional)","Pozisyon (isteğe bağlı)","Pozicioni (opsional)","Pozicija predmera (opciono)","Stavka troškovnika (neobavezno)"],
+["keine","niciuna","yok","asnjë","nijedna","nijedna"],
+["Erledigt","Finalizat","Tamamlandı","E kryer","Završeno","Završeno"],
+["Soll","Plan","Plan","Plan","Plan","Plan"],
+["Ist","Realizat","Gerçekleşen","Realizuar","Urađeno","Izvedeno"],
+["Preise anzeigen: an","Afișează prețuri: da","Fiyatları göster: açık","Shfaq çmimet: po","Prikaži cene: da","Prikaži cijene: da"],
+["Preise anzeigen: aus","Afișează prețuri: nu","Fiyatları göster: kapalı","Shfaq çmimet: jo","Prikaži cene: ne","Prikaži cijene: ne"],
+["{n} von {m} erledigt","{n} din {m} finalizate","{m} kalemden {n} tamamlandı","{n} nga {m} të kryera","{n} od {m} završeno","{n} od {m} završeno"],
+["Alle","Toate","Tümü","Të gjitha","Sve","Sve"],
+["Offen","Deschise","Açık","Të hapura","Otvoreno","Otvoreno"],
+["Filter","Filtru","Filtre","Filtri","Filter","Filtar"],
+["Keine Positionen in diesem Filter.","Nicio poziție în acest filtru.","Bu filtrede pozisyon yok.","Asnjë pozicion në këtë filtër.","Nema pozicija u ovom filteru.","Nema stavki u ovom filtru."],
+["Wirklich alle löschen?","Sigur ștergi tot?","Gerçekten hepsi silinsin mi?","Vërtet t'i fshij të gjitha?","Stvarno obrisati sve?","Stvarno obrisati sve?"],
+["Alle Positionen löschen","Șterge toate pozițiile","Tüm pozisyonları sil","Fshi të gjitha pozicionet","Obriši sve pozicije","Obriši sve stavke"],
+["LV gelöscht","Lista a fost ștearsă","Liste silindi","Lista u fshi","Predmer obrisan","Troškovnik obrisan"],
+/* Bericht */
+["Baustelle als eine Datei","Șantierul într-un singur fișier","Şantiye tek dosya halinde","Kantieri në një skedar","Gradilište u jednom fajlu","Gradilište u jednoj datoteci"],
+["Bericht mit Aufmaß, Stunden, Maschinen, {s} und {f}. Die Datei öffnet sich am PC im Browser und lässt sich dort als PDF drucken.","Raport cu măsurători, ore, utilaje, {s} și {f}. Fișierul se deschide pe PC în browser și poate fi tipărit ca PDF.","Metraj, saatler, makineler, {s} ve {f} içeren rapor. Dosya bilgisayarda tarayıcıda açılır ve PDF olarak yazdırılabilir.","Raport me matjet, orët, makinat, {s} dhe {f}. Skedari hapet në kompjuter në shfletues dhe mund të printohet si PDF.","Izveštaj sa izmerom, satima, mašinama, {s} i {f}. Fajl se otvara na računaru u pregledaču i može se odštampati kao PDF.","Izvješće s izmjerom, satima, strojevima, {s} i {f}. Datoteka se otvara na računalu u pregledniku i može se ispisati kao PDF."],
+["{n} Skizze","{n} schiță","{n} kroki","{n} skicë","{n} skica","{n} skica"],
+["{n} Skizzen","{n} schițe","{n} kroki","{n} skica","{n} skica","{n} skica"],
+["{n} Foto","{n} poză","{n} fotoğraf","{n} foto","{n} slika","{n} fotografija"],
+["{n} Fotos","{n} poze","{n} fotoğraf","{n} foto","{n} slika","{n} fotografija"],
+["Bericht wird erstellt …","Se creează raportul …","Rapor oluşturuluyor …","Raporti po krijohet …","Izveštaj se pravi …","Izvješće se izrađuje …"],
+["Bericht speichern","Salvează raportul","Raporu kaydet","Ruaj raportin","Sačuvaj izveštaj","Spremi izvješće"],
+["Speichern ist in dieser Ansicht nicht verfügbar.","Salvarea nu este disponibilă în această vizualizare.","Bu görünümde kaydetme kullanılamıyor.","Ruajtja nuk është e disponueshme në këtë pamje.","Čuvanje nije dostupno u ovom prikazu.","Spremanje nije dostupno u ovom prikazu."],
+["Foto {i} von {n} wird eingebettet …","Se inserează poza {i} din {n} …","Fotoğraf {i}/{n} ekleniyor …","Po futet foto {i} nga {n} …","Ubacuje se slika {i} od {n} …","Umeće se fotografija {i} od {n} …"],
+["{n} Foto(s) konnten nicht eingebettet werden.","{n} poze nu au putut fi inserate.","{n} fotoğraf eklenemedi.","{n} foto nuk mund të futeshin.","Nije ubačeno slika: {n}.","Nije umetnuto fotografija: {n}."],
+["Bericht gespeichert.","Raport salvat.","Rapor kaydedildi.","Raporti u ruajt.","Izveštaj sačuvan.","Izvješće spremljeno."],
+["Bericht konnte nicht gespeichert werden.","Raportul nu a putut fi salvat.","Rapor kaydedilemedi.","Raporti nuk mund të ruhej.","Izveštaj nije moguće sačuvati.","Izvješće nije moguće spremiti."],
+["Verknüpfung gespeichert.","Scurtătură salvată.","Kısayol kaydedildi.","Shkurtorja u ruajt.","Prečica sačuvana.","Prečac spremljen."],
+["Speichern nicht möglich.","Salvarea nu este posibilă.","Kaydetme mümkün değil.","Ruajtja nuk është e mundur.","Čuvanje nije moguće.","Spremanje nije moguće."],
+["Link kopiert","Link copiat","Bağlantı kopyalandı","Lidhja u kopjua","Link kopiran","Poveznica kopirana"],
+/* Leistung / Regie */
+["Abrechnung","Decontare","Faturalama","Llogaritja","Obračun","Obračun"],
+["Leistung","Pe cantitate (Leistung)","Metraj üzerinden (Leistung)","Sipas sasisë (Leistung)","Po učinku (Leistung)","Po učinku (Leistung)"],
+["Regie","Pe oră (Regie)","Saat üzerinden (Regie)","Me orë (Regie)","Po satu (Regie)","Po satu (Regie)"],
+["Regiebericht","Raport regie","Regi raporu","Raport regjie","Režijski izveštaj","Režijsko izvješće"],
+["Regieberichte","Rapoarte regie","Regi raporları","Raporte regjie","Režijski izveštaji","Režijska izvješća"],
+["Name des Bauherrn","Numele beneficiarului","İşverenin adı","Emri i investitorit","Ime investitora","Ime naručitelja"],
+["Unterschrift Bauherr","Semnătura beneficiarului","İşverenin imzası","Nënshkrimi i investitorit","Potpis investitora","Potpis naručitelja"],
+["Unterschrift löschen","Șterge semnătura","İmzayı sil","Fshi nënshkrimin","Obriši potpis","Obriši potpis"],
+["Unterschreiben und sperren","Semnează și blochează","İmzala ve kilitle","Nënshkruaj dhe kyç","Potpiši i zaključaj","Potpiši i zaključaj"],
+["Nach dem Unterschreiben kann nichts mehr geändert werden.","După semnare nu se mai poate modifica nimic.","İmzadan sonra hiçbir şey değiştirilemez.","Pas nënshkrimit nuk mund të ndryshohet më asgjë.","Posle potpisa ništa se više ne može menjati.","Nakon potpisa ništa se više ne može mijenjati."],
+["Bitte den Namen des Bauherrn eingeben.","Introdu numele beneficiarului.","İşverenin adını gir.","Shkruaj emrin e investitorit.","Unesi ime investitora.","Unesi ime naručitelja."],
+["Bitte unterschreiben lassen.","Cere semnătura.","Lütfen imzalat.","Kërko nënshkrimin.","Neka investitor potpiše.","Neka naručitelj potpiše."],
+["Regiebericht erstellen","Creează raport regie","Regi raporu oluştur","Krijo raport regjie","Napravi režijski izveštaj","Izradi režijsko izvješće"],
+["Unterschrieben","Semnat","İmzalandı","Nënshkruar","Potpisano","Potpisano"],
+["Kontrollnummer","Cod de control","Kontrol numarası","Numri i kontrollit","Kontrolni broj","Kontrolni broj"],
+["{n} Regie-Einträge ohne Unterschrift","{n} înregistrări regie nesemnate","İmzasız {n} regi kaydı","{n} regjistrime regjie pa nënshkrim","Nepotpisanih režijskih unosa: {n}","Nepotpisanih režijskih unosa: {n}"],
+["Gesperrt: Dieser Eintrag ist in einem unterschriebenen Regiebericht und kann nicht mehr geändert werden.","Blocat: această înregistrare face parte dintr-un raport regie semnat și nu mai poate fi modificată.","Kilitli: Bu kayıt imzalı bir regi raporunda ve artık değiştirilemez.","I kyçur: ky regjistrim është në një raport regjie të nënshkruar dhe nuk mund të ndryshohet më.","Zaključano: ovaj unos je u potpisanom režijskom izveštaju i više se ne može menjati.","Zaključano: ovaj unos je u potpisanom režijskom izvješću i više se ne može mijenjati."],
+["Regiebericht unterschrieben und gesperrt.","Raport regie semnat și blocat.","Regi raporu imzalandı ve kilitlendi.","Raporti i regjisë u nënshkrua dhe u kyç.","Režijski izveštaj potpisan i zaključan.","Režijsko izvješće potpisano i zaključano."],
+/* Paket und Baustelle teilen */
+["An Büro senden","Trimite la birou","Büroya gönder","Dërgo në zyrë","Pošalji u kancelariju","Pošalji u ured"],
+["Ein Paket mit Stunden, Aufmaß, Maschinen, Bericht, Regieberichten, Fotos und Skizzen. Danach z. B. per WhatsApp oder E-Mail ans Büro schicken.","Un pachet cu ore, măsurători, utilaje, raport, rapoarte regie, poze și schițe. Apoi trimite-l la birou, de ex. pe WhatsApp sau e-mail.","Saatler, metraj, makineler, rapor, regi raporları, fotoğraflar ve krokilerle bir paket. Sonra örn. WhatsApp veya e-posta ile büroya gönder.","Një paketë me orët, matjet, makinat, raportin, raportet e regjisë, fotot dhe skicat. Pastaj dërgoje në zyrë, p.sh. me WhatsApp ose e-mail.","Paket sa satima, izmerom, mašinama, izveštajem, režijskim izveštajima, slikama i skicama. Zatim ga pošalji u kancelariju, npr. preko WhatsAppa ili e-maila.","Paket sa satima, izmjerom, strojevima, izvješćem, režijskim izvješćima, fotografijama i skicama. Zatim ga pošalji u ured, npr. WhatsAppom ili e-mailom."],
+["Paket wird erstellt …","Se creează pachetul …","Paket oluşturuluyor …","Paketa po krijohet …","Paket se pravi …","Paket se izrađuje …"],
+["Paket bereit.","Pachet pregătit.","Paket hazır.","Paketa është gati.","Paket je spreman.","Paket je spreman."],
+["Paket teilen","Trimite pachetul","Paketi paylaş","Ndaj paketën","Podeli paket","Podijeli paket"],
+["Baustelle aus Datei laden","Încarcă șantierul din fișier","Şantiyeyi dosyadan yükle","Ngarko kantierin nga skedari","Učitaj gradilište iz fajla","Učitaj gradilište iz datoteke"],
+["Baustelle geladen.","Șantier încărcat.","Şantiye yüklendi.","Kantieri u ngarkua.","Gradilište učitano.","Gradilište učitano."],
+["Datei konnte nicht gelesen werden.","Fișierul nu a putut fi citit.","Dosya okunamadı.","Skedari nuk mund të lexohej.","Fajl nije moguće pročitati.","Datoteku nije moguće pročitati."],
+["Baustelle an Mitarbeiter senden","Trimite șantierul angajaților","Şantiyeyi çalışanlara gönder","Dërgo kantierin te punonjësit","Pošalji gradilište radnicima","Pošalji gradilište radnicima"],
+["Büro","Birou","Büro","Zyra","Kancelarija","Ured"]
+];
+const TR={};TR_ROWS.forEach(r=>{TR[r[0]]=r});
+let LANG=(()=>{let v=null;try{v=localStorage.getItem('bb-lang')}catch(e){}return v&&(v==='de'||LI[v])?v:'de'})();
+function t(s,o){
+  let r=String(s==null?'':s);
+  if(LANG!=='de'){const row=TR[r];if(row&&row[LI[LANG]])r=row[LI[LANG]]}
+  if(o)r=r.replace(/\{(\w+)\}/g,(m,k)=>o[k]!=null?o[k]:m);
+  return r;
+}
+const langDE=e=>LANGDE[(e&&e.lang)||'de']||e.lang;
+/* Fremdsprachige Freitexte werden im Bericht markiert, damit das Büro sie später ins Deutsche übersetzen kann. */
+const noteDE=(e,k)=>{const v=e[k]||'';return v&&e.lang&&e.lang!=='de'&&LANGDE[e.lang]?'\uE000'+e.lang+'\uE001'+v+'\uE002':v};
+const trMark=s=>String(s).replace(/\uE000(\w+)\uE001([^\uE002]*)\uE002/g,(m,l,v)=>'<span class="tr" data-l="'+l+'">'+v+'</span> <span class="trl">['+(LANGDE[l]||l)+']</span>');
+
+
+/* ---------- Stammdaten ---------- */
+const SYSTEME=['RW','SW','Strom','Telekom','Wasser','Gas','Sonstige'];
+const SYSKEY={RW:'rw',SW:'sw',Strom:'strom',Telekom:'tele',Wasser:'wasser',Gas:'gas',Sonstige:'son'};
+const SYSNAME={RW:'Regenwasser',SW:'Schmutzwasser',Strom:'Strom',Telekom:'Telekom',Wasser:'Wasser',Gas:'Gas',Sonstige:'Sonstige'};
+const DNS=['DN 1000','DN 600','DN 500','DN 400','DN 300','DN 250','DN 200','DN 150','DN 125','DN 110','DN 100','15 kg','25 kg'];
+const G1='Rohre', G2='Formstücke und Zubehör', G3='Eigene';
+const MAT=[
+  {n:'KG-Rohr',u:'lfm',g:G1},{n:'Leerrohr',u:'lfm',g:G1},{n:'SML-Rohr',u:'lfm',g:G1},
+  {n:'Bogen 45°',u:'Stk',g:G2},{n:'Bogen 30°',u:'Stk',g:G2},{n:'Bogen 15°',u:'Stk',g:G2},
+  {n:'Doppelmuffe',u:'Stk',g:G2},{n:'Abzweig',u:'Stk',g:G2},{n:'Reduzierung',u:'Stk',g:G2},
+  {n:'Übergang KG auf SML',u:'Stk',g:G2},{n:'Deckel',u:'Stk',g:G2},{n:'Mauerkragen',u:'Stk',g:G2},
+  {n:'Doymadichtung',u:'Stk',g:G2},{n:'Kernbohrung',u:'Stk',g:G2},{n:'Fixzement',u:'Stk',g:G2},
+  {n:'Schachtdeckel Klasse B',u:'Stk',g:G2},{n:'Schachtabdeckung Klasse D',u:'Stk',g:G2}
+];
+const DN2={'Abzweig':'Abgang','Reduzierung':'Reduziert auf'};
+const MASCH=['Minibagger','Mobilbagger','Kettenbagger','Radlader','Dumper','LKW','Rüttelplatte','Walze','Stampfer'];
+const TABS=[
+  ['aufmass','Aufmaß','<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>'],
+  ['stunden','Stunden','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+  ['maschine','Maschinen','<circle cx="12" cy="12" r="7.5" stroke-width="3.5" stroke-dasharray="2.6 2.4"/><circle cx="12" cy="12" r="3"/>'],
+  ['lv','LV','<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>'],
+  ['skizze','Skizzen','<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>'],
+  ['foto','Fotos','<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>'],
+  ['auswertung','Bericht','<path d="M5 20V10M12 20V4M19 20v-7"/>']
+];
+
+/* ---------- Helfer ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const pn=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
+const r2=n=>Math.round(n*100)/100;
+const fmt=n=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:2});
+const nDE=n=>String(n).replace('.',',');
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const dDE=d=>{if(!d)return '';const p=d.split('-');return p[2]+'.'+p[1]+'.'+p[0]};
+const dateLabel=d=>{
+  if(!d)return t('Ohne Datum');
+  const p=d.split('-').map(Number);
+  const s=new Date(p[0],p[1]-1,p[2]).toLocaleDateString(LOC[LANG],{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+  return d===todayStr()?t('Heute')+' · '+s:s;
+};
+const dnLabel=(dn,dn2)=>dn2?dn+' / '+dn2.replace(/^DN /,''):dn;
+const lastv=()=>{try{return JSON.parse(ls.get('bb-last')||'{}')||{}}catch(e){return {}}};
+const setLast=o=>ls.set('bb-last',JSON.stringify(Object.assign(lastv(),o)));
+
+/* ---------- Zustand ---------- */
+const S={baustellen:[],eintraege:[],skizzen:[],lv:[],regie:[],pack:null,busyPack:false,busyTr:false,lvf:'alle',lvArm:false,assets:null,assetsChecked:false,busyReport:false,stamm:{mitarbeiter:[],maschinen:[],material:[]},cur:ls.get('bb-cur'),tab:'aufmass',ready:{},slow:false,mode:'',dl:null};
+let store=null;
+const allReady=()=>!!(S.ready.b&&S.ready.e);
+const curBs=()=>S.baustellen.find(b=>b.id===S.cur)||S.baustellen.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','de'))[0]||null;
+const entries=(typ,bs)=>S.eintraege.filter(e=>e.bsId===bs.id&&e.typ===typ).sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')||(b.created||'').localeCompare(a.created||''));
+const matList=()=>{
+  const own=(S.stamm.material||[]).filter(m=>m&&m.n&&!MAT.some(b=>b.n===m.n)).map(m=>({n:m.n,u:m.u||'Stk',g:G3}));
+  return MAT.concat(own);
+};
+const unitOf=n=>(matList().find(m=>m.n===n)||{}).u||'Stk';
+const persons=()=>(S.stamm.mitarbeiter||[]).slice().sort((a,b)=>a.localeCompare(b,'de'));
+const machines=()=>{const l=MASCH.slice();(S.stamm.maschinen||[]).forEach(m=>{if(l.indexOf(m)<0)l.push(m)});return l};
+const cloneStamm=()=>({mitarbeiter:(S.stamm.mitarbeiter||[]).slice(),maschinen:(S.stamm.maschinen||[]).slice(),material:(S.stamm.material||[]).slice()});
+const sysLabel=s=>LANG==='de'?s:t(SYSNAME[s]||s);
+const sumStd=l=>r2(l.reduce((a,e)=>a+(Number(e.std)||0),0));
+
+/* ---------- Leistung / Regie ---------- */
+const ABR=[['leistung','Leistung','var(--c-rw)'],['regie','Regie','var(--c-strom)']];
+const abrOf=(e,bs)=>e.abr||((bs||S.baustellen.find(b=>b.id===e.bsId)||{}).abr)||'leistung';
+const abrDE=a=>a==='regie'?'Regie':'Leistung';
+const abrBadge=a=>{const x=ABR.find(r=>r[0]===a)||ABR[0];return '<span class="badge" style="--c:'+x[2]+'"><i></i>'+esc(t(x[1]))+'</span>'};
+const abrFld=v=>'<div class="fld"><span class="lab">'+t('Abrechnung')+'</span><div class="chips" role="group" aria-label="'+t('Abrechnung')+'">'+ABR.map(x=>'<button type="button" class="chip" data-abr="'+x[0]+'" style="--c:'+x[2]+'" aria-pressed="'+(x[0]===v)+'"><i></i>'+esc(t(x[1]))+'</button>').join('')+'</div></div>';
+const readAbr=p=>{const c=p.querySelector('.chip[data-abr][aria-pressed="true"]');return c?c.dataset.abr:'leistung'};
+const defAbr=()=>{const b=curBs();return (b&&b.abr)||'leistung'};
+const signedIds=()=>{const s=new Set();S.regie.forEach(r=>(r.entryIds||[]).forEach(id=>s.add(id)));return s};
+const isLocked=id=>S.regie.some(r=>(r.entryIds||[]).indexOf(id)>=0);
+const regieEntries=bs=>S.eintraege.filter(e=>e.bsId===bs.id&&e.typ!=='foto'&&abrOf(e,bs)==='regie');
+const lvById=id=>id?S.lv.find(v=>v.id===id):null;
+const lvText=x=>x?(LANG!=='de'&&x.tr&&x.tr[LANG]&&(!x.trSrc||x.trSrc===x.text)?x.tr[LANG]:x.text):'';
+const dtDE=iso=>{try{return new Date(iso).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return iso||''}};
+const fmtHash=h=>String(h||'').slice(0,16).toUpperCase().replace(/(.{4})(?!$)/g,'$1-');
+const fnSafe=s=>String(s||'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,40);
+async function sha256(s){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h1=0x811c9dc5,h2=0x1b873593;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,16777619);h2=Math.imul(h2^c,2246822507)}return ((h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0')).repeat(4)}
+}
+const actText=(e,de)=>{
+  const x=lvById(e.lvId),pos=e.lvPos||(x&&x.pos)||'';
+  const lt=de?(e.lvTextDE||(x&&x.text)||''):(x?lvText(x):(e.lvTextDE||''));
+  const ta=de?noteDE(e,'taetigkeit'):(e.taetigkeit||'');
+  return [pos?'LV '+pos+(lt?' '+lt:''):'',ta].filter(Boolean).join(' – ');
+};
+
+/* ---------- Speicher: gemeinsame Datenablage, sonst lokal ---------- */
+function dbStore(db){
+  return {
+    sub(col,cb){return db.collection(col).onSnapshot(
+      snap=>cb(snap.docs.map(d=>Object.assign({},d.data(),{id:d.id})),snap.metadata.fromCache),
+      err=>cb(null,false,err));},
+    set(col,id,data){return db.collection(col).doc(id).set(data)},
+    del(col,id){return db.collection(col).doc(id).delete()}
+  };
+}
+function localStore(){
+  const mem={},subs={};
+  const load=c=>{if(mem[c])return mem[c];let o={};try{o=JSON.parse(ls.get('bb:'+c)||'{}')||{}}catch(e){}return(mem[c]=o)};
+  const save=c=>ls.set('bb:'+c,JSON.stringify(mem[c]));
+  const emit=c=>(subs[c]||[]).forEach(cb=>cb(Object.keys(load(c)).map(id=>Object.assign({},load(c)[id],{id})),false));
+  return {
+    sub(c,cb){(subs[c]=subs[c]||[]).push(cb);setTimeout(()=>emit(c),0);return()=>{}},
+    set(c,id,d){load(c)[id]=d;save(c);emit(c);return Promise.resolve()},
+    del(c,id){delete load(c)[id];save(c);emit(c);return Promise.resolve()}
+  };
+}
+
+/* ---------- Anzeige ---------- */
+let raf=0;
+function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.hidden=false;
+  clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},2600);
+}
+const note=t=>'<div class="note">'+t+'</div>';
+
+function draw(){
+  const bs=curBs();S.cur=bs?bs.id:null;
+  const sel=$('#bsSel');
+  const list=S.baustellen.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','de'));
+  const sig=list.map(b=>b.id+'\u0001'+b.name).join('\u0002')+'|'+S.cur+'|'+LANG;
+  if(sel.dataset.sig!==sig){
+    sel.dataset.sig=sig;
+    sel.innerHTML=list.length?list.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===S.cur?' selected':'')+'>'+esc(b.name)+'</option>').join(''):'<option value="">'+t('Keine Baustelle')+'</option>';
+  }
+  sel.disabled=!list.length;
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab)));
+  const fab=$('#fab');
+  fab.hidden=!bs||S.tab==='auswertung'||!allReady()||(S.tab==='foto'&&!S.assets);
+  fab.textContent=t(FABL[S.tab]||'+ Neu');
+  $('#main').innerHTML=view(bs);
+}
+
+function view(bs){
+  let h='';
+  if(S.mode==='local')h+=note(t('Die gemeinsame Datenablage ist hier nicht verfügbar. Einträge bleiben nur in diesem Browser gespeichert.'));
+  if(!allReady())return h+'<p class="empty">'+t('Daten werden geladen …')+'</p>'+(S.slow?note(t('Die Daten sind noch nicht erreichbar. Prüfe die Internetverbindung, die Anzeige kann veraltet sein.')):'');
+  if(!bs)return h+'<section class="empty"><h2>'+t('Noch keine Baustelle')+'</h2><p>'+t('Lege zuerst eine Baustelle an. Aufmaß, Stunden und Maschinen werden dann dieser Baustelle zugeordnet.')+'</p><div class="actions"><button type="button" class="btn primary" data-act="new-bs">'+t('Baustelle anlegen')+'</button><button type="button" class="btn" data-act="bs-load">'+t('Baustelle aus Datei laden')+'</button></div></section>';
+  const info=[bs.auftraggeber,bs.art].filter(Boolean).map(esc).join(' · ');
+  h+='<p class="bsinfo"><b>'+esc(bs.name)+'</b>'+(info?' · '+info:'')+' '+abrBadge(bs.abr||'leistung')+'</p>';
+  if(S.tab==='auswertung')return h+auswertung(bs);
+  if(S.tab==='lv')return h+lvView(bs);
+  if(S.tab==='skizze')return h+sketchView(bs);
+  if(S.tab==='foto')return h+(S.assetsChecked&&!S.assets?note(t('Fotos können hier nicht gespeichert werden, weil der Zugriff auf die Dateiablage fehlt. Als Mitwirkender oder Bearbeiter dieser Seite funktioniert es.')):'')+photoView(bs);
+  return h+listView(S.tab,bs);
+}
+
+const EMPTY={
+  aufmass:'Noch kein Aufmaß erfasst. Tippe auf „+ Neu“, wähle Leitungssystem, Material und Menge.',
+  stunden:'Noch keine Stunden erfasst. Tippe auf „+ Neu“ und trage Beginn und Ende ein.',
+  maschine:'Noch keine Maschine eingetragen. Tippe auf „+ Neu“ und wähle die Maschine mit ihren Einsatzstunden.',
+  skizze:'Noch keine Skizze. Tippe auf „+ Skizze“ und zeichne mit Finger oder Stift.',
+  foto:'Noch keine Fotos. Tippe auf „+ Foto“ und mache ein Foto oder wähle eines aus.'
+};
+function regieHint(bs){
+  const n=regieEntries(bs).filter(e=>!isLocked(e.id)).length;
+  return n?'<div class="note"><b>'+t('{n} Regie-Einträge ohne Unterschrift',{n:n})+'</b><div class="actions"><button type="button" class="btn" data-act="goto-regie">'+t('Regiebericht erstellen')+'</button></div></div>':'';
+}
+function listView(typ,bs){
+  const es=entries(typ,bs);
+  if(!es.length)return '<p class="empty">'+t(EMPTY[typ])+'</p>';
+  const hint=typ==='foto'||typ==='skizze'?'':regieHint(bs);
+  const groups=[];let last=null;
+  es.forEach(e=>{if(!last||last.d!==e.datum){last={d:e.datum,items:[]};groups.push(last)}last.items.push(e)});
+  return hint+groups.map(g=>{
+    const sum=typ==='aufmass'?t(g.items.length===1?'{n} Position':'{n} Positionen',{n:g.items.length}):fmt(sumStd(g.items))+' '+t('Std');
+    return '<section><h3 class="day"><span>'+esc(dateLabel(g.d))+'</span><span>'+sum+'</span></h3><ul class="list">'+g.items.map(e=>row(typ,e)).join('')+'</ul></section>';
+  }).join('');
+}
+function row(typ,e){
+  let title,sub,q,u;
+  const ab=(abrOf(e)==='regie'?abrBadge('regie'):'')+(isLocked(e.id)?'<span>🔒 '+t('Unterschrieben')+'</span>':'');
+  if(typ==='aufmass'){
+    title=esc(t(e.material))+(e.dn?' '+esc(dnLabel(e.dn,e.dn2)):'');
+    sub=ab+'<span class="sys" style="--c:var(--c-'+(SYSKEY[e.system]||'son')+')"><i></i>'+esc(sysLabel(e.system))+'</span>'+lvTag(e.lvId)+(e.notiz?'<span>'+esc(e.notiz)+'</span>':'');
+    q=fmt(e.menge);u=esc(t(e.einheit));
+  }else if(typ==='stunden'){
+    title=esc(e.person);
+    sub=ab+'<span>'+esc(e.von)+'–'+esc(e.bis)+'</span>'+(e.pause?'<span>'+t('Pause')+' '+esc(e.pause)+' min</span>':'')+lvTag(e.lvId)+(e.taetigkeit?'<span>'+esc(e.taetigkeit)+'</span>':'');
+    q=fmt(e.std);u=t('Std');
+  }else{
+    title=esc(t(e.maschine));
+    sub=ab+(e.fahrer?'<span>'+esc(e.fahrer)+'</span>':'')+(e.notiz?'<span>'+esc(e.notiz)+'</span>':'');
+    q=fmt(e.std);u=t('Std');
+  }
+  return '<li><button type="button" class="row" data-id="'+esc(e.id)+'"><div class="row-main"><div class="row-title">'+title+'</div><div class="row-sub">'+sub+'</div></div><div class="qty"><b>'+q+'</b><span>'+u+'</span></div></button></li>';
+}
+
+function auswertung(bs){
+  const A=entries('aufmass',bs),H=entries('stunden',bs),M=entries('maschine',bs);
+  let h='<div class="kpis"><div><b>'+A.length+'</b><span>'+t('Aufmaß-Positionen')+'</span></div><div><b>'+fmt(sumStd(H))+'</b><span>'+t('Arbeitsstunden')+'</span></div><div><b>'+fmt(sumStd(M))+'</b><span>'+t('Maschinen-Std')+'</span></div></div>';
+  if(LANG!=='de')h+=note(t('Dateien und Bericht werden immer auf Deutsch erstellt.'));
+
+  h+=packCard(bs);
+  h+=regieView(bs);
+  h+=exportCard(bs);
+  h+='<h2 class="sec">'+t('Aufmaß nach Leitungssystem')+'</h2>';
+  if(!A.length)h+='<p class="muted">'+t('Noch kein Aufmaß erfasst.')+'</p>';
+  SYSTEME.forEach(s=>{
+    const rows=A.filter(e=>e.system===s);if(!rows.length)return;
+    const m=new Map();
+    rows.forEach(e=>{const k=[e.material,e.dn||'',e.dn2||'',e.einheit].join('\u0001');m.set(k,(m.get(k)||0)+e.menge)});
+    const body=Array.from(m.entries()).sort((a,b)=>a[0].localeCompare(b[0],'de')).map(x=>{
+      const p=x[0].split('\u0001');
+      return '<tr><td>'+esc(t(p[0]))+(p[1]?' '+esc(dnLabel(p[1],p[2])):'')+'</td><td class="num">'+fmt(r2(x[1]))+'</td><td>'+esc(t(p[3]))+'</td></tr>';
+    }).join('');
+    h+='<div class="card"><div class="card-h"><span class="sys" style="--c:var(--c-'+SYSKEY[s]+')"><i></i>'+esc(t(SYSNAME[s]))+'</span><span class="muted">'+t(rows.length===1?'{n} Eintrag':'{n} Einträge',{n:rows.length})+'</span></div><div class="scroll"><table class="tbl"><thead><tr><th>'+t('Position')+'</th><th class="num">'+t('Menge')+'</th><th>'+t('Einheit')+'</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
+  });
+
+  h+='<h2 class="sec">'+t('Stunden nach Person')+'</h2>';
+  if(!H.length)h+='<p class="muted">'+t('Noch keine Stunden erfasst.')+'</p>';
+  else{
+    const m=new Map();
+    H.forEach(e=>{const o=m.get(e.person)||{d:new Set(),s:0};o.d.add(e.datum);o.s+=Number(e.std)||0;m.set(e.person,o)});
+    const body=Array.from(m.entries()).sort((a,b)=>a[0].localeCompare(b[0],'de')).map(x=>'<tr><td>'+esc(x[0])+'</td><td class="num">'+x[1].d.size+'</td><td class="num">'+fmt(r2(x[1].s))+'</td></tr>').join('');
+    h+='<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>'+t('Person')+'</th><th class="num">'+t('Tage')+'</th><th class="num">'+t('Std')+'</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
+  }
+
+  h+='<h2 class="sec">'+t('Maschinen')+'</h2>';
+  if(!M.length)h+='<p class="muted">'+t('Noch keine Maschine eingetragen.')+'</p>';
+  else{
+    const m=new Map();
+    M.forEach(e=>{const o=m.get(e.maschine)||{n:0,s:0};o.n++;o.s+=Number(e.std)||0;m.set(e.maschine,o)});
+    const body=Array.from(m.entries()).sort((a,b)=>a[0].localeCompare(b[0],'de')).map(x=>'<tr><td>'+esc(t(x[0]))+'</td><td class="num">'+x[1].n+'</td><td class="num">'+fmt(r2(x[1].s))+'</td></tr>').join('');
+    h+='<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>'+t('Maschine')+'</th><th class="num">'+t('Einsätze')+'</th><th class="num">'+t('Std')+'</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
+  }
+
+  h+='<h2 class="sec">'+t('CSV und Baustelle')+'</h2><div class="actions">';
+  if(S.dl)h+='<button type="button" class="btn" data-act="csv-aufmass">'+t('Aufmaß als CSV')+'</button><button type="button" class="btn" data-act="csv-stunden">'+t('Stunden als CSV')+'</button><button type="button" class="btn" data-act="csv-maschine">'+t('Maschinen als CSV')+'</button>';
+  h+='<button type="button" class="btn" data-act="edit-bs">'+t('Baustelle bearbeiten')+'</button><button type="button" class="btn" data-act="new-bs">'+t('Weitere Baustelle anlegen')+'</button></div>';
+  h+='<h2 class="sec">'+t('Büro')+'</h2><div class="actions">'+
+    '<button type="button" class="btn" data-act="bs-send">'+t('Baustelle an Mitarbeiter senden')+'</button>'+
+    '<button type="button" class="btn" data-act="bs-load">'+t('Baustelle aus Datei laden')+'</button>'+
+    '<button type="button" class="btn" data-act="tr-setup">Übersetzer einrichten'+(trCfg().key?' ✓':'')+'</button>'+
+    (trCfg().key?'<button type="button" class="btn" data-act="tr-pack"'+(S.busyTrPack?' disabled':'')+'>'+(S.busyTrPack?'Paket wird übersetzt …':'Mitarbeiter-Paket ins Deutsche übersetzen')+'</button>':'')+'</div>';
+  return h;
+}
+
+/* ---------- Paket ans Büro ---------- */
+function packCard(bs){
+  let h='<div class="card"><div class="card-h"><b>'+t('An Büro senden')+'</b></div><div class="pad"><p class="muted">'+t('Ein Paket mit Stunden, Aufmaß, Maschinen, Bericht, Regieberichten, Fotos und Skizzen. Danach z. B. per WhatsApp oder E-Mail ans Büro schicken.')+'</p><div class="actions">';
+  if(S.pack&&S.pack.bsId===bs.id)h+='<button type="button" class="btn primary" data-act="pack-share">'+t('Paket teilen')+'</button>';
+  else h+='<button type="button" class="btn primary" data-act="pack"'+(S.busyPack?' disabled':'')+'>'+t(S.busyPack?'Paket wird erstellt …':'An Büro senden')+'</button>';
+  return h+'</div></div></div>';
+}
+const CRC=(()=>{const a=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;a[n]=c>>>0}return a})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  files.forEach(f=>{
+    const name=enc.encode(f.name),data=f.data,crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),name);
+    off+=30+name.length+data.length;
+  });
+  const cs=cen.reduce((a,u)=>a+u.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob(parts.concat(cen,[new Uint8Array(e.buffer)]),{type:'application/zip'});
+}
+const dataUrlBytes=u=>{const b=atob(String(u).split(',')[1]||'');const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+/* Teilen über das Handy-Menü (WhatsApp, Mail …), sonst normal herunterladen. */
+async function shareOrSave(name,blob,type){
+  if(navigator.canShare&&navigator.share){
+    let f=null;try{f=new File([blob],name,{type:type})}catch(e){}
+    if(f&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],title:name});return 'done'}
+      catch(e){if(e&&e.name==='AbortError')return 'abort';if(e&&e.name==='NotAllowedError')return 'needtap'}
+    }
+  }
+  if(!S.dl)throw new Error('nodl');
+  await S.dl.save({filename:name,data:blob});return 'done';
+}
+async function exportPack(){
+  const bs=curBs();if(!bs||S.busyPack)return;
+  S.busyPack=true;S.pack=null;draw();toast(t('Paket wird erstellt …'));
+  try{
+    const enc=new TextEncoder(),root=slugOf(bs)+'_'+todayStr()+'/',files=[];
+    const add=(n,u)=>files.push({name:root+n,data:u});
+    ['stunden','aufmass','maschine'].forEach(k=>{const c=csvFor(k,bs);if(c)add(c.part+'.csv',enc.encode(c.csv))});
+    add('Bericht.html',enc.encode(await buildReport(bs)));
+    S.regie.filter(r=>r.bsId===bs.id).forEach(r=>add('Regieberichte/'+regieName(r),enc.encode(regieDoc(r))));
+    const F=entries('foto',bs).slice().reverse();
+    for(let i=0;i<F.length;i++){
+      try{const b=await (await fetch(ASSET_URL(F[i].assetId))).blob();add('Fotos/'+F[i].datum+'_'+pad(i+1)+(F[i].notiz?'_'+fnSafe(F[i].notiz):'')+'.jpg',new Uint8Array(await b.arrayBuffer()))}catch(e){}
+    }
+    S.skizzen.filter(s=>s.bsId===bs.id).forEach((s,i)=>add('Skizzen/'+(s.datum||'')+'_'+pad(i+1)+'_'+(fnSafe(s.titel)||'Skizze')+'.png',dataUrlBytes(sketchUrl(s,1,'image/png'))));
+    const name=slugOf(bs)+'_'+todayStr()+'.zip',blob=makeZip(files);
+    const r=await shareOrSave(name,blob,'application/zip');
+    if(r==='needtap'){S.pack={bsId:bs.id,name:name,blob:blob};toast(t('Paket bereit.'))}
+    else if(r==='done')toast(t('Paket bereit.'));
+  }catch(e){toast(t('Export nicht möglich.'))}
+  finally{S.busyPack=false;draw()}
+}
+async function sharePack(){
+  const p=S.pack;if(!p)return;
+  try{const r=await shareOrSave(p.name,p.blob,'application/zip');if(r!=='abort'){S.pack=null;draw()}}
+  catch(e){toast(t('Export nicht möglich.'))}
+}
+
+/* ---------- Baustelle an Mitarbeiter senden / laden ---------- */
+async function exportBs(){
+  const bs=curBs();if(!bs)return;
+  const data={app:'baustellenbuch',v:1,baustelle:Object.assign({},bs),lv:lvList(bs),stamm:cloneStamm()};
+  const name='Baustelle_'+slugOf(bs)+'.json';
+  try{await shareOrSave(name,new Blob([JSON.stringify(data)],{type:'application/json'}),'application/json')}
+  catch(e){toast(t('Export nicht möglich.'))}
+}
+async function importBs(file){
+  if(!file||!store)return;
+  try{
+    const d=JSON.parse(await file.text());
+    if(!d||d.app!=='baustellenbuch'||!d.baustelle||!d.baustelle.id)throw new Error('format');
+    const b=Object.assign({},d.baustelle),id=b.id;delete b.id;
+    const old=S.baustellen.find(x=>x.id===id);
+    if(old&&old.lvPreise&&b.lvPreise==null)b.lvPreise=true;
+    await store.set('baustellen',id,b);
+    for(const x of (d.lv||[])){const o=Object.assign({},x),lid=o.id;delete o.id;if(lid){o.bsId=id;await store.set('lv',lid,o)}}
+    if(d.stamm){
+      const s=cloneStamm();
+      ['mitarbeiter','maschinen'].forEach(k=>(d.stamm[k]||[]).forEach(v=>{if(v&&s[k].indexOf(v)<0)s[k].push(v)}));
+      (d.stamm.material||[]).forEach(m=>{if(m&&m.n&&!s.material.some(x=>x.n===m.n))s.material.push(m)});
+      await store.set('stamm','listen',s);
+    }
+    S.cur=id;ls.set('bb-cur',id);toast(t('Baustelle geladen.'));render();
+  }catch(e){toast(t('Datei konnte nicht gelesen werden.'))}
+}
+
+/* ---------- Übersetzer fürs LV (nur Büro, Microsoft Translator) ---------- */
+const trCfg=()=>({key:ls.get('bb-trkey')||'',region:ls.get('bb-trregion')||''});
+const TRTO=[['ro','ro'],['tr','tr'],['sq','sq'],['sr','sr-Latn'],['hr','hr']];
+async function translateTexts(texts){
+  const c=trCfg();if(!c.key)throw new Error('nokey');
+  const url='https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=de'+TRTO.map(x=>'&to='+x[1]).join('');
+  const hd={'Content-Type':'application/json','Ocp-Apim-Subscription-Key':c.key};if(c.region)hd['Ocp-Apim-Subscription-Region']=c.region;
+  const out=[];
+  for(let i=0;i<texts.length;i+=25){
+    const res=await fetch(url,{method:'POST',headers:hd,body:JSON.stringify(texts.slice(i,i+25).map(s=>({Text:s})))});
+    if(!res.ok)throw new Error('http '+res.status);
+    const j=await res.json();
+    j.forEach(r=>{const o={};(r.translations||[]).forEach(x=>{const k=TRTO.find(y=>y[1].toLowerCase()===String(x.to).toLowerCase());if(k)o[k[0]]=x.text});out.push(o)});
+  }
+  return out;
+}
+async function translateLv(quiet){
+  const bs=curBs();if(!bs||S.busyTr||!store)return;
+  if(!trCfg().key){if(!quiet)toast('Kein Übersetzer-Schlüssel eingetragen.');return}
+  const L=lvList(bs).filter(x=>x.text&&!(x.tr&&x.tr.ro&&x.trSrc===x.text));
+  if(!L.length){if(!quiet)toast('Das LV ist schon übersetzt.');return}
+  S.busyTr=true;draw();toast('LV wird übersetzt …');
+  try{
+    const r=await translateTexts(L.map(x=>x.text));
+    for(let i=0;i<L.length;i++){const d=Object.assign({},L[i]);delete d.id;d.tr=r[i]||{};d.trSrc=L[i].text;await store.set('lv',L[i].id,d)}
+    toast(L.length+' Positionen übersetzt.');
+  }catch(e){toast(String(e&&e.message)==='nokey'?'Kein Übersetzer-Schlüssel eingetragen.':'Übersetzung fehlgeschlagen. Bitte Schlüssel, Region und Internet prüfen.')}
+  finally{S.busyTr=false;draw()}
+}
+/* ---------- Mitarbeiter-Paket ins Deutsche übersetzen (nur Büro) ---------- */
+/* Liest das ZIP vom Mitarbeiter, übersetzt fremdsprachige Tätigkeiten/Notizen in den CSV-Dateien und im Bericht
+   und speichert ein neues ZIP „…_DE.zip“. Regieberichte bleiben unverändert, weil sie unterschrieben sind. */
+const TRFROM={ro:'ro',tr:'tr',sq:'sq',sr:'',hr:'hr'};
+const TRCOLS=['Tätigkeit','Notiz'];
+const TRSPAN=/<span class="tr" data-l="(\w+)">([^<]*)<\/span> <span class="trl">\[[^\]<]*\]<\/span>/g;
+const langCode=n=>Object.keys(LANGDE).find(k=>LANGDE[k]===String(n||'').trim())||'';
+const unesc=s=>String(s).replace(/&(amp|lt|gt|quot|#39);/g,(m,x)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[x]));
+async function translateToDE(texts,lang){
+  const c=trCfg();if(!c.key)throw new Error('nokey');
+  const f=TRFROM[lang];
+  const url='https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=de'+(f?'&from='+f:'');
+  const hd={'Content-Type':'application/json','Ocp-Apim-Subscription-Key':c.key};if(c.region)hd['Ocp-Apim-Subscription-Region']=c.region;
+  const out=[];
+  for(let i=0;i<texts.length;i+=25){
+    const res=await fetch(url,{method:'POST',headers:hd,body:JSON.stringify(texts.slice(i,i+25).map(s=>({Text:s})))});
+    if(!res.ok)throw new Error('http '+res.status);
+    (await res.json()).forEach(r=>out.push(((r.translations||[])[0]||{}).text||''));
+  }
+  return out;
+}
+async function readZip(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();
+  let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65600);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true),files=[];let p=dv.getUint32(e+16,true);
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)throw new Error('zip');
+    const method=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+    if(/\/$/.test(name))continue;
+    const st=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(st,st+cs);
+    let data;
+    if(method===0)data=raw.slice();
+    else if(method===8&&typeof DecompressionStream==='function')data=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else throw new Error('zipmethod');
+    files.push({name:name,data:data});
+  }
+  return files;
+}
+function csvParse(s){
+  const rows=[];let row=[],c='',q=false;
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(q){if(ch==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===';'){row.push(c);c=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&s[i+1]==='\n')i++;row.push(c);rows.push(row);row=[];c=''}
+    else c+=ch;
+  }
+  if(c||row.length){row.push(c);rows.push(row)}
+  return rows.filter(r=>!(r.length===1&&r[0]===''));
+}
+async function trPack(file){
+  if(!file||S.busyTrPack)return;
+  if(!trCfg().key){toast('Kein Übersetzer-Schlüssel eingetragen.');return}
+  S.busyTrPack=true;draw();toast('Paket wird übersetzt …');
+  try{
+    let files;
+    try{files=await readZip(await file.arrayBuffer())}catch(e){toast('Das ist kein Paket aus dem Baustellenbuch (ZIP-Datei).');return}
+    const dec=new TextDecoder(),enc=new TextEncoder(),jobs=new Map(),csvs=[],htmls=[];
+    const need=(l,v)=>{if(!l||l==='de'||!v||!String(v).trim())return;if(!jobs.has(l))jobs.set(l,new Set());jobs.get(l).add(v)};
+    const csvCols=h=>h.map((x,i)=>TRCOLS.indexOf(x)>=0?i:-1).filter(i=>i>=0);
+    files.forEach(f=>{
+      const low=f.name.toLowerCase();
+      if(low.endsWith('.csv')){
+        const rows=csvParse(dec.decode(f.data).replace(/^﻿/,'')),h=rows[0]||[],li=h.indexOf('Eingabesprache');
+        if(li<0)return;
+        const cols=csvCols(h);if(!cols.length)return;
+        csvs.push({f:f,rows:rows,li:li,cols:cols});
+        rows.slice(1).forEach(r=>{const l=langCode(r[li]);cols.forEach(i=>need(l,r[i]))});
+      }else if(low.endsWith('.html')&&!/(^|\/)regieberichte\//i.test(f.name)){
+        const s=dec.decode(f.data);htmls.push({f:f,s:s});
+        s.replace(TRSPAN,(m,l,v)=>{need(l,unesc(v));return m});
+      }
+    });
+    if(!jobs.size){toast('Im Paket sind keine fremdsprachigen Texte.');return}
+    const dict=new Map();let n=0;
+    for(const [l,set] of jobs){const arr=Array.from(set),r=await translateToDE(arr,l);arr.forEach((v,i)=>{if(r[i])dict.set(l+'\u0001'+v,r[i])});n+=arr.length}
+    csvs.forEach(x=>{
+      const out=x.rows.map((r,ri)=>{
+        const o=[],l=ri?langCode(r[x.li]):'';
+        r.forEach((c,i)=>{
+          if(x.cols.indexOf(i)<0){o.push(c);return}
+          if(!ri){o.push(c+' (Deutsch)',c+' (Original)');return}
+          const d=l&&l!=='de'&&c?dict.get(l+'\u0001'+c):'';
+          o.push(d||c,d?c:'');
+        });
+        return o;
+      });
+      x.f.data=enc.encode('﻿'+out.map(r=>r.map(csvEsc).join(';')).join('\r\n'));
+    });
+    htmls.forEach(x=>{
+      x.f.data=enc.encode(x.s.replace(TRSPAN,(m,l,v)=>{const d=dict.get(l+'\u0001'+unesc(v));return d?'<b>'+esc(d)+'</b> <span class="trl">(Original '+esc(LANGDE[l]||l)+': '+v+')</span>':m}));
+    });
+    const blob=makeZip(files),name=String(file.name||'Paket.zip').replace(/\.zip$/i,'')+'_DE.zip';
+    if(S.dl)await S.dl.save({filename:name,data:blob});else await shareOrSave(name,blob,'application/zip');
+    toast(n+' Texte übersetzt. Neue Datei: '+name);
+  }catch(e){toast(String(e&&e.message)==='nokey'?'Kein Übersetzer-Schlüssel eingetragen.':'Übersetzung fehlgeschlagen. Bitte Schlüssel, Region und Internet prüfen.')}
+  finally{S.busyTrPack=false;draw()}
+}
+function openTrSetup(){
+  if(sh)closeSheet();
+  sh={kind:'tr',busy:false};lastFocus=document.activeElement;
+  const c=trCfg(),p=$('#panel');
+  p.innerHTML='<div class="phead"><h2>Übersetzer</h2><button type="button" class="icon-btn x" data-close aria-label="Schließen">×</button></div>'+
+    '<form class="f" id="frm" novalidate><p class="muted" style="margin:0">Übersetzt die LV-Kurztexte automatisch in Rumänisch, Türkisch, Albanisch, Serbisch und Kroatisch. Umgekehrt übersetzt „Mitarbeiter-Paket ins Deutsche übersetzen“ die Tätigkeiten und Notizen, die Mitarbeiter in ihrer Sprache geschrieben haben, ins Deutsche; der Originaltext bleibt daneben stehen. Benötigt einen Schlüssel von Microsoft Translator (Azure, Tarif F0 kostenlos). Nur auf dem Büro-Gerät eintragen. Der Schlüssel bleibt in diesem Browser und kommt nicht in die Dateien für die Mitarbeiter.</p>'+
+    '<div class="fld"><label class="lab" for="f-trkey">Schlüssel</label><input id="f-trkey" type="password" autocomplete="off" value="'+esc(c.key)+'"></div>'+
+    '<div class="fld"><label class="lab" for="f-trreg">Region</label><input id="f-trreg" placeholder="z. B. westeurope" autocomplete="off" value="'+esc(c.region)+'"></div>'+
+    '<div class="actions"><button type="submit" class="btn primary">Speichern</button></div></form>';
+  p.querySelector('#frm').addEventListener('submit',e=>{
+    e.preventDefault();
+    ls.set('bb-trkey',p.querySelector('#f-trkey').value.trim());ls.set('bb-trregion',p.querySelector('#f-trreg').value.trim());
+    toast(t('Gespeichert'));closeSheet();render();
+  });
+  $('#sheet').hidden=false;document.body.classList.add('lock');p.scrollTop=0;
+}
+
+/* ---------- Regieberichte ---------- */
+function regieView(bs){
+  const R=regieEntries(bs),reps=S.regie.filter(r=>r.bsId===bs.id).sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')||(b.signedAt||'').localeCompare(a.signedAt||''));
+  if(!R.length&&!reps.length)return '';
+  const sig=signedIds(),open=new Map();
+  R.filter(e=>!sig.has(e.id)).forEach(e=>open.set(e.datum,(open.get(e.datum)||0)+1));
+  let h='<h2 class="sec">'+t('Regieberichte')+'</h2><ul class="list">';
+  Array.from(open.entries()).sort((a,b)=>b[0].localeCompare(a[0])).forEach(x=>{
+    h+='<li><button type="button" class="row" data-regie-new="'+esc(x[0])+'"><div class="row-main"><div class="row-title">'+esc(dateLabel(x[0]))+'</div><div class="row-sub"><span style="color:var(--danger);font-weight:700">'+t('{n} Regie-Einträge ohne Unterschrift',{n:x[1]})+'</span></div></div><div class="qty"><b>✍</b><span>'+t('Regiebericht erstellen')+'</span></div></button></li>';
+  });
+  reps.forEach(r=>{
+    h+='<li><button type="button" class="row" data-regie="'+esc(r.id)+'"><div class="row-main"><div class="row-title">'+esc(dateLabel(r.datum))+' · '+esc(r.name)+'</div><div class="row-sub"><span>🔒 '+t('Unterschrieben')+' '+esc(dtDE(r.signedAt))+'</span><span>'+t('Kontrollnummer')+' '+esc(fmtHash(r.hash))+'</span></div></div><div class="qty"><b>⇩</b><span>'+t('Regiebericht')+'</span></div></button></li>';
+  });
+  return h+'</ul>';
+}
+function regieTables(list,de){
+  const L=de?(s=>s):t;
+  const H=list.filter(e=>e.typ==='stunden'),M=list.filter(e=>e.typ==='maschine'),A=list.filter(e=>e.typ==='aufmass');
+  const tb=(head,rows)=>'<table class="rtbl"><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+trMark(esc(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  let h='';
+  if(H.length)h+='<h3>'+esc(L('Stunden'))+'</h3>'+tb([L('Person'),L('Von'),L('Bis'),L('Pause'),L('Std'),L('Tätigkeit')],H.map(e=>[e.person,e.von,e.bis,String(e.pause||0),fmt(e.std),actText(e,de)]))+'<p>'+esc(L('Arbeitsstunden'))+': <b>'+fmt(sumStd(H))+' '+esc(L('Std'))+'</b></p>';
+  if(M.length)h+='<h3>'+esc(L('Maschinen'))+'</h3>'+tb([L('Maschine'),L('Std'),L('Fahrer'),L('Notiz')],M.map(e=>[de?e.maschine:t(e.maschine),fmt(e.std),e.fahrer||'',de?noteDE(e,'notiz'):(e.notiz||'')]));
+  if(A.length)h+='<h3>'+esc(L('Material'))+'</h3>'+tb([L('Material'),L('Menge'),L('Einheit'),L('Notiz')],A.map(e=>[(de?e.material:t(e.material))+(e.dn?' '+dnLabel(e.dn,e.dn2):''),fmt(e.menge),de?e.einheit:t(e.einheit),de?noteDE(e,'notiz'):(e.notiz||'')]));
+  return h;
+}
+const regieName=r=>{const d=new Date(r.signedAt||Date.now());return 'Regiebericht_'+r.datum+'_'+pad(d.getHours())+pad(d.getMinutes())+'_'+(fnSafe(r.name)||'Bauherr')+'.html'};
+function regieDoc(r){
+  const css='.trl{color:#566570;font-size:12px}body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#1b2228;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:26px 0 8px;border-bottom:2px solid #c23b2e;padding-bottom:4px}h3{font-size:15px;margin:16px 0 6px}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{padding:6px 8px;border-bottom:1px solid #d5dce0;text-align:left;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#566570}.meta{color:#566570}.sig{display:block;max-width:420px;width:100%;border:1px solid #d5dce0}@media print{body{margin:0}}';
+  return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Regiebericht '+esc(r.bsName)+' '+esc(dDE(r.datum))+'</title><style>'+css+'</style></head><body>'+
+    '<h1>Regiebericht</h1><p class="meta"><b>'+esc(r.bsName)+'</b>'+(r.auftraggeber?' · Auftraggeber: '+esc(r.auftraggeber):'')+' · Datum: '+esc(dDE(r.datum))+'</p>'+
+    regieTables(r.snapshot||[],true)+
+    '<h2>Unterschrift Bauherr</h2><img class="sig" src="'+esc(r.sig)+'" alt="Unterschrift"><p><b>'+esc(r.name)+'</b><br><span class="meta">Unterschrieben am '+esc(dtDE(r.signedAt))+'</span></p>'+
+    '<p class="meta">Kontrollnummer: '+esc(fmtHash(r.hash))+'<br>Nach der Unterschrift in der App gesperrt. Änderungen erfordern einen neuen, neu unterschriebenen Regiebericht.</p></body></html>';
+}
+async function saveRegie(id){
+  const r=S.regie.find(x=>x.id===id);if(!r)return;
+  try{await shareOrSave(regieName(r),new Blob([regieDoc(r)],{type:'text/html'}),'text/html')}
+  catch(e){toast(t('Export nicht möglich.'))}
+}
+function openRegie(datum){
+  const bs=curBs();if(!bs||!store)return;
+  const sig=signedIds(),ord={stunden:0,maschine:1,aufmass:2};
+  const list=regieEntries(bs).filter(e=>e.datum===datum&&!sig.has(e.id)).sort((a,b)=>(ord[a.typ]-ord[b.typ])||(a.created||'').localeCompare(b.created||''));
+  if(!list.length)return;
+  if(sh)closeSheet();
+  sh={kind:'regie',busy:false};lastFocus=document.activeElement;
+  const p=$('#panel');
+  p.innerHTML='<div class="phead"><h2>'+t('Regiebericht')+'</h2><button type="button" class="icon-btn x" data-close aria-label="'+t('Schließen')+'">×</button></div>'+
+    '<p class="bsinfo"><b>'+esc(bs.name)+'</b> · '+esc(dateLabel(datum))+'</p>'+regieTables(list,false)+
+    '<form class="f" id="frm" novalidate style="margin-top:14px"><div class="fld"><label class="lab" for="f-bh">'+t('Name des Bauherrn')+'</label><input id="f-bh" autocomplete="off" value="'+esc(bs.auftraggeber||'')+'"></div>'+
+    '<div class="fld"><span class="lab">'+t('Unterschrift Bauherr')+'</span><div class="sig-wrap"><canvas id="sigcv" aria-label="'+t('Unterschrift Bauherr')+'"></canvas></div></div>'+
+    '<p class="note" style="margin:0">'+t('Nach dem Unterschreiben kann nichts mehr geändert werden.')+'</p>'+
+    '<p class="err" id="err" role="alert" hidden></p><div class="actions"><button type="submit" class="btn primary">'+t('Unterschreiben und sperren')+'</button><button type="button" class="btn" id="btn-sigclr">'+t('Unterschrift löschen')+'</button></div></form>';
+  const cv=p.querySelector('#sigcv'),W=900,HH=300,ctx=cv.getContext('2d');cv.width=W;cv.height=HH;
+  const blank=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,W,HH);ctx.strokeStyle='#ccd4d9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,HH-60);ctx.lineTo(W-40,HH-60);ctx.stroke()};
+  blank();
+  let ink=0,down=false,last=null;
+  const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*HH]};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();down=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}ctx.fillStyle='#10233f';ctx.beginPath();ctx.arc(last[0],last[1],2,0,7);ctx.fill();ink++});
+  cv.addEventListener('pointermove',e=>{if(!down)return;const q=pos(e);ctx.strokeStyle='#10233f';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();last=q;ink++});
+  const up=()=>{down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  p.querySelector('#btn-sigclr').addEventListener('click',()=>{blank();ink=0});
+  p.querySelector('#frm').addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    if(!sh||sh.busy)return;
+    const er=$('#err');if(er)er.hidden=true;
+    const name=p.querySelector('#f-bh').value.trim();
+    if(!name){showErr(t('Bitte den Namen des Bauherrn eingeben.'));return}
+    if(ink<8){showErr(t('Bitte unterschreiben lassen.'));return}
+    sh.busy=true;setBusy(true);
+    try{
+      const signedAt=new Date().toISOString();
+      const snapshot=list.map(e=>{const x=lvById(e.lvId);return Object.assign({},e,x?{lvPos:x.pos,lvTextDE:x.text}:{})});
+      const rec={bsId:bs.id,bsName:bs.name,auftraggeber:bs.auftraggeber||'',datum:datum,name:name,signedAt:signedAt,entryIds:list.map(e=>e.id),snapshot:snapshot,sig:cv.toDataURL('image/png'),created:signedAt};
+      rec.hash=await sha256(JSON.stringify([rec.bsName,rec.datum,rec.name,rec.signedAt,rec.snapshot,rec.sig]));
+      await store.set('regie',genId(),rec);
+      toast(t('Regiebericht unterschrieben und gesperrt.'));closeSheet();render();
+    }catch(err){if(sh)sh.busy=false;setBusy(false);showErr(t('Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))}
+  });
+  $('#sheet').hidden=false;document.body.classList.add('lock');p.scrollTop=0;
+}
+
+/* ---------- CSV-Export ---------- */
+const csvEsc=v=>{const s=String(v==null?'':v);return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+/* Alle CSV-Dateien haben die Spalten Baustelle und Abrechnung, damit das Büro sie in Excel zusammenführen und nach Leistung/Regie filtern kann. */
+function csvFor(typ,bs){
+  const es=entries(typ,bs).slice().reverse();
+  if(!es.length)return null;
+  const lp=e=>{const x=lvById(e.lvId);return x?[x.pos,x.text]:['','']};
+  const sg=e=>abrOf(e,bs)==='regie'?(isLocked(e.id)?'ja':'nein'):'';
+  let head,rows,part;
+  if(typ==='aufmass'){
+    part='Aufmass';head=['Baustelle','Datum','Abrechnung','Leitungssystem','Material','Nennweite','Zweite Nennweite','Menge','Einheit','LV-Pos.','LV-Text','Notiz','Eingabesprache','Regie unterschrieben'];
+    rows=es.map(e=>[bs.name,dDE(e.datum),abrDE(abrOf(e,bs)),e.system,e.material,e.dn||'',e.dn2||'',nDE(e.menge),e.einheit].concat(lp(e),[e.notiz||'',langDE(e),sg(e)]));
+  }else if(typ==='stunden'){
+    part='Stunden';head=['Baustelle','Datum','Abrechnung','Person','Von','Bis','Pause (min)','Stunden','LV-Pos.','LV-Text','Tätigkeit','Eingabesprache','Regie unterschrieben'];
+    rows=es.map(e=>[bs.name,dDE(e.datum),abrDE(abrOf(e,bs)),e.person,e.von,e.bis,e.pause||0,nDE(e.std)].concat(lp(e),[e.taetigkeit||'',langDE(e),sg(e)]));
+  }else{
+    part='Maschinen';head=['Baustelle','Datum','Abrechnung','Maschine','Stunden','Fahrer','Notiz','Eingabesprache','Regie unterschrieben'];
+    rows=es.map(e=>[bs.name,dDE(e.datum),abrDE(abrOf(e,bs)),e.maschine,nDE(e.std),e.fahrer||'',e.notiz||'',langDE(e),sg(e)]);
+  }
+  return {part:part,csv:'﻿'+[head].concat(rows).map(r=>r.map(csvEsc).join(';')).join('\r\n')};
+}
+async function exportCsv(typ){
+  const bs=curBs();if(!bs||!S.dl)return;
+  const c=csvFor(typ,bs);
+  if(!c){toast(t('Keine Einträge zum Exportieren.'));return}
+  try{await S.dl.save({filename:slugOf(bs)+'-'+c.part+'-'+todayStr()+'.csv',data:c.csv});toast(t('Datei bereit.'))}
+  catch(e){if(!e||e.code!=='declined')toast(t('Export nicht möglich.'))}
+}
+
+/* ---------- Formulare im Sheet ---------- */
+function selNew(id,label,items,val,newLabel,emptyOpt){
+  const forceNew=!items.length&&!emptyOpt;
+  const list=val&&items.indexOf(val)<0?items.concat([val]):items;
+  const opts=(emptyOpt?'<option value="">'+emptyOpt+'</option>':'')+list.map(o=>'<option value="'+esc(o)+'"'+(o===val?' selected':'')+'>'+esc(t(o))+'</option>').join('')+'<option value="__neu"'+(forceNew?' selected':'')+'>+ '+newLabel+' …</option>';
+  return '<div class="fld"><label class="lab" for="'+id+'">'+label+'</label><select id="'+id+'">'+opts+'</select><input id="'+id+'-neu" class="mt" placeholder="'+newLabel+'" autocomplete="off"'+(forceNew?'':' hidden')+'></div>';
+}
+function wireSelNew(p,id){
+  const s=p.querySelector('#'+id),i=p.querySelector('#'+id+'-neu');
+  const u=()=>{i.hidden=s.value!=='__neu'};
+  s.addEventListener('change',()=>{u();if(!i.hidden)i.focus()});u();
+}
+function readSelNew(p,id,list){
+  const s=p.querySelector('#'+id);
+  if(s.value==='__neu'){const v=p.querySelector('#'+id+'-neu').value.trim();return {value:v,isNew:!!v&&list.indexOf(v)<0}}
+  return {value:s.value,isNew:false};
+}
+const dnOpts=v=>'<option value="">'+t('ohne Angabe')+'</option>'+DNS.map(d=>'<option value="'+d+'"'+(d===v?' selected':'')+'>'+d+'</option>').join('');
+const stepper=(id,val,ph)=>'<div class="step"><button type="button" class="btn sq" data-step="-1" data-for="'+id+'" aria-label="'+t('weniger')+'">−</button><input id="'+id+'" inputmode="decimal" autocomplete="off" placeholder="'+ph+'" value="'+esc(val)+'"><button type="button" class="btn sq" data-step="1" data-for="'+id+'" aria-label="'+t('mehr')+'">+</button></div>';
+const dateFld=v=>'<div class="fld"><label class="lab" for="f-datum">'+t('Datum')+'</label><input type="date" id="f-datum" value="'+esc(v)+'"></div>';
+
+function calcStd(von,bis,pause){
+  if(!von||!bis)return NaN;
+  const a=von.split(':').map(Number),b=bis.split(':').map(Number);
+  let m=(b[0]*60+b[1])-(a[0]*60+a[1]);
+  if(m<0)m+=1440;
+  m-=(pause||0);
+  return m>0?r2(m/60):NaN;
+}
+
+const forms={
+  aufmass(ex){
+    const l=lastv();
+    const sys=ex?ex.system:(l.system||'RW'),mat=ex?ex.material:(l.material||'KG-Rohr'),dn=ex?ex.dn:(l.dn||''),dn2=ex?ex.dn2:'';
+    let mats=matList();
+    if(!mats.some(m=>m.n===mat))mats=mats.concat([{n:mat,u:ex?ex.einheit:'Stk',g:G3}]);
+    const chips=SYSTEME.map(s=>'<button type="button" class="chip" data-sys="'+s+'" style="--c:var(--c-'+SYSKEY[s]+')" title="'+esc(t(SYSNAME[s]))+'" aria-pressed="'+(s===sys)+'"><i></i>'+esc(sysLabel(s))+'</button>').join('');
+    const groups=[G1,G2,G3].map(g=>{
+      const it=mats.filter(m=>m.g===g);
+      return it.length?'<optgroup label="'+esc(t(g))+'">'+it.map(m=>'<option value="'+esc(m.n)+'" data-u="'+esc(m.u)+'"'+(m.n===mat?' selected':'')+'>'+esc(t(m.n))+' ('+esc(t(m.u))+')</option>').join('')+'</optgroup>':'';
+    }).join('');
+    return {
+      title:t(ex?'Aufmaß bearbeiten':'Aufmaß erfassen'),col:'eintraege',more:!ex,
+      html:
+        abrFld(ex?abrOf(ex):defAbr())+
+        '<div class="fld"><span class="lab">'+t('Leitungssystem')+'</span><div class="chips" role="group" aria-label="'+t('Leitungssystem')+'">'+chips+'</div></div>'+
+        '<div class="fld"><label class="lab" for="f-mat">'+t('Material')+'</label><select id="f-mat">'+groups+'<option value="__neu">'+t('+ Eigenes Material …')+'</option></select>'+
+          '<div id="f-mat-new" class="two mt" hidden><input id="f-mat-name" placeholder="'+t('Bezeichnung')+'" autocomplete="off"><select id="f-mat-unit"><option value="Stk">'+t('Stk')+'</option><option value="lfm">'+t('lfm')+'</option><option>m²</option><option>m³</option><option>t</option></select></div></div>'+
+        '<div class="fld"><label class="lab" for="f-dn">'+t('Nennweite / Größe')+'</label><select id="f-dn">'+dnOpts(dn)+'</select></div>'+
+        '<div class="fld" id="f-dn2-wrap" hidden><label class="lab" id="f-dn2-lab" for="f-dn2">Abgang</label><select id="f-dn2">'+dnOpts(dn2)+'</select></div>'+
+        lvFld(ex?ex.lvId:'')+
+        '<div class="fld"><label class="lab" for="f-menge">'+t('Menge')+' <span id="f-unit"></span></label>'+stepper('f-menge',ex?nDE(ex.menge):'','0')+'</div>'+
+        '<div class="two">'+dateFld(ex?ex.datum:todayStr())+'<div class="fld"><label class="lab" for="f-notiz">'+t('Notiz')+'</label><input id="f-notiz" placeholder="'+t('z. B. Haltung 3')+'" autocomplete="off" value="'+esc(ex?ex.notiz:'')+'"></div></div>',
+      wire(p){
+        const sel=p.querySelector('#f-mat'),un=p.querySelector('#f-mat-unit');
+        const upd=()=>{
+          const isNew=sel.value==='__neu';
+          p.querySelector('#f-mat-new').hidden=!isNew;
+          const u=isNew?un.value:((sel.selectedOptions[0]&&sel.selectedOptions[0].dataset.u)||'Stk');
+          p.querySelector('#f-unit').textContent='('+t(u)+')';
+          const d2=DN2[sel.value],w=p.querySelector('#f-dn2-wrap');
+          w.hidden=!d2;if(d2)p.querySelector('#f-dn2-lab').textContent=t(d2)+' ('+t('Nennweite')+')';
+        };
+        sel.addEventListener('change',()=>{upd();if(sel.value==='__neu')p.querySelector('#f-mat-name').focus()});
+        un.addEventListener('change',upd);upd();
+      },
+      collect(p){
+        const sb=p.querySelector('.chip[data-sys][aria-pressed="true"]');
+        if(!sb)return {error:t('Bitte ein Leitungssystem wählen.')};
+        let material=p.querySelector('#f-mat').value,unit,stamm=null;
+        if(material==='__neu'){
+          material=p.querySelector('#f-mat-name').value.trim();
+          if(!material)return {error:t('Bitte eine Bezeichnung für das neue Material eingeben.')};
+          if(matList().some(m=>m.n===material))unit=unitOf(material);
+          else{unit=p.querySelector('#f-mat-unit').value;stamm=cloneStamm();stamm.material.push({n:material,u:unit})}
+        }else unit=unitOf(material);
+        const menge=pn(p.querySelector('#f-menge').value);
+        if(!(menge>0))return {error:t('Bitte eine Menge größer 0 eingeben.')};
+        const datum=p.querySelector('#f-datum').value;
+        if(!datum)return {error:t('Bitte ein Datum wählen.')};
+        const dn=p.querySelector('#f-dn').value,dn2=DN2[material]?p.querySelector('#f-dn2').value:'';
+        return {
+          data:{typ:'aufmass',abr:readAbr(p),datum:datum,system:sb.dataset.sys,material:material,einheit:unit,dn:dn,dn2:dn2,menge:r2(menge),lvId:(p.querySelector('#f-lv')||{}).value||'',notiz:p.querySelector('#f-notiz').value.trim()},
+          stamm:stamm,remember:{system:sb.dataset.sys,material:material,dn:dn}
+        };
+      },
+      reset(p){const m=p.querySelector('#f-menge');m.value='';p.querySelector('#f-notiz').value='';m.focus()}
+    };
+  },
+
+  stunden(ex){
+    const l=lastv(),list=persons();
+    const von=ex?ex.von:(l.von||'07:00'),bis=ex?ex.bis:(l.bis||'16:00'),pause=ex?ex.pause:(l.pause==null?30:l.pause);
+    const dl=Array.from(new Set(S.eintraege.filter(e=>e.typ==='stunden'&&e.taetigkeit).map(e=>e.taetigkeit))).slice(0,30);
+    return {
+      title:t(ex?'Stunden bearbeiten':'Stunden erfassen'),col:'eintraege',
+      html:
+        abrFld(ex?abrOf(ex):defAbr())+
+        selNew('f-person',t('Mitarbeiter'),list,ex?ex.person:(list.indexOf(l.person)>=0?l.person:''),t('Neuer Mitarbeiter'),'')+
+        dateFld(ex?ex.datum:todayStr())+
+        '<div class="three"><div class="fld"><label class="lab" for="f-von">'+t('Von')+'</label><input type="time" id="f-von" value="'+esc(von)+'"></div><div class="fld"><label class="lab" for="f-bis">'+t('Bis')+'</label><input type="time" id="f-bis" value="'+esc(bis)+'"></div><div class="fld"><label class="lab" for="f-pause">'+t('Pause min')+'</label><input id="f-pause" inputmode="numeric" autocomplete="off" value="'+esc(pause)+'"></div></div>'+
+        '<p class="calc" id="f-calc"></p>'+
+        lvFld(ex?ex.lvId:'')+
+        '<div class="fld"><label class="lab" for="f-tat">'+t('Tätigkeit')+'</label><input id="f-tat" list="f-tat-list" placeholder="'+t('z. B. Rohrverlegung')+'" autocomplete="off" value="'+esc(ex?ex.taetigkeit:'')+'"><datalist id="f-tat-list">'+dl.map(t=>'<option value="'+esc(t)+'"></option>').join('')+'</datalist></div>',
+      wire(p){
+        wireSelNew(p,'f-person');
+        const upd=()=>{
+          const s=calcStd(p.querySelector('#f-von').value,p.querySelector('#f-bis').value,pn(p.querySelector('#f-pause').value)||0);
+          p.querySelector('#f-calc').innerHTML=isNaN(s)?t('Bitte Beginn, Ende und Pause prüfen.'):t('Arbeitszeit')+': <b>'+fmt(s)+' '+t('Std')+'</b>';
+        };
+        ['#f-von','#f-bis','#f-pause'].forEach(q=>p.querySelector(q).addEventListener('input',upd));upd();
+      },
+      collect(p){
+        const r=readSelNew(p,'f-person',list);
+        if(!r.value)return {error:t('Bitte einen Mitarbeiter wählen oder eingeben.')};
+        const datum=p.querySelector('#f-datum').value;
+        if(!datum)return {error:t('Bitte ein Datum wählen.')};
+        const von=p.querySelector('#f-von').value,bis=p.querySelector('#f-bis').value,pause=Math.max(0,Math.round(pn(p.querySelector('#f-pause').value)||0));
+        const std=calcStd(von,bis,pause);
+        if(isNaN(std))return {error:t('Die Arbeitszeit ist ungültig. Bitte Beginn, Ende und Pause prüfen.')};
+        let stamm=null;if(r.isNew){stamm=cloneStamm();stamm.mitarbeiter.push(r.value)}
+        return {
+          data:{typ:'stunden',abr:readAbr(p),datum:datum,person:r.value,von:von,bis:bis,pause:pause,std:std,lvId:(p.querySelector('#f-lv')||{}).value||'',taetigkeit:p.querySelector('#f-tat').value.trim()},
+          stamm:stamm,remember:{person:r.value,von:von,bis:bis,pause:pause}
+        };
+      }
+    };
+  },
+
+  maschine(ex){
+    const l=lastv(),list=machines(),pl=persons();
+    return {
+      title:t(ex?'Maschine bearbeiten':'Maschine eintragen'),col:'eintraege',
+      html:
+        abrFld(ex?abrOf(ex):defAbr())+
+        selNew('f-masch',t('Maschine'),list,ex?ex.maschine:(list.indexOf(l.maschine)>=0?l.maschine:''),t('Neue Maschine'),'')+
+        '<div class="fld"><label class="lab" for="f-mstd">'+t('Einsatzstunden')+'</label>'+stepper('f-mstd',ex?nDE(ex.std):'','0')+'</div>'+
+        dateFld(ex?ex.datum:todayStr())+
+        selNew('f-fahrer',t('Fahrer'),pl,ex?ex.fahrer:'',t('Neuer Mitarbeiter'),'–')+
+        '<div class="fld"><label class="lab" for="f-notiz">'+t('Notiz')+'</label><input id="f-notiz" placeholder="'+t('z. B. Aushub Graben')+'" autocomplete="off" value="'+esc(ex?ex.notiz:'')+'"></div>',
+      wire(p){wireSelNew(p,'f-masch');wireSelNew(p,'f-fahrer')},
+      collect(p){
+        const m=readSelNew(p,'f-masch',list);
+        if(!m.value)return {error:t('Bitte eine Maschine wählen oder eingeben.')};
+        const std=pn(p.querySelector('#f-mstd').value);
+        if(!(std>0))return {error:t('Bitte Einsatzstunden größer 0 eingeben.')};
+        const datum=p.querySelector('#f-datum').value;
+        if(!datum)return {error:t('Bitte ein Datum wählen.')};
+        const f=readSelNew(p,'f-fahrer',pl);
+        let stamm=null;
+        if(m.isNew||f.isNew){stamm=cloneStamm();if(m.isNew)stamm.maschinen.push(m.value);if(f.isNew)stamm.mitarbeiter.push(f.value)}
+        return {
+          data:{typ:'maschine',abr:readAbr(p),datum:datum,maschine:m.value,std:r2(std),fahrer:f.value,notiz:p.querySelector('#f-notiz').value.trim()},
+          stamm:stamm,remember:{maschine:m.value}
+        };
+      }
+    };
+  },
+
+  lvimport(){
+    return {
+      title:t('LV einfügen'),col:'lv',
+      html:'<p class="muted" style="margin:0">'+t('Markiere die Positionen in Excel, kopiere sie und füge sie hier ein. Spalten in dieser Reihenfolge: Pos.-Nr., Kurztext, Menge, Einheit, Einheitspreis (optional). Die Positionen werden zu den vorhandenen hinzugefügt.')+'</p>'+
+        '<div class="fld"><label class="lab" for="f-lv-text">'+t('Positionen')+'</label><textarea id="f-lv-text" rows="9" placeholder="01.01.0010 [Tab] Baustelleneinrichtung [Tab] 1 [Tab] psch [Tab] 850,00" autocomplete="off" spellcheck="false"></textarea></div>'+
+        '<p class="calc" id="f-lv-calc">'+t('Noch nichts eingefügt.')+'</p>',
+      wire(p){
+        const ta=p.querySelector('#f-lv-text'),c=p.querySelector('#f-lv-calc');
+        ta.addEventListener('input',()=>{
+          const r=parseLv(ta.value);
+          c.innerHTML=r.rows.length?t('{n} Positionen erkannt',{n:'<b>'+r.rows.length+'</b>'})+(r.skipped?', '+t('{n} Zeilen übersprungen (Überschriften oder ohne Menge).',{n:r.skipped}):'.'):(ta.value.trim()?t('Keine Position erkannt. Bitte Spalten mit Tabulator oder Semikolon trennen.'):t('Noch nichts eingefügt.'));
+        });
+      },
+      collect(p){
+        const r=parseLv(p.querySelector('#f-lv-text').value);
+        if(!r.rows.length)return {error:t('Es wurde keine Position erkannt. Bitte aus Excel kopieren: Pos.-Nr., Kurztext, Menge, Einheit.')};
+        return {batch:r.rows};
+      }
+    };
+  },
+
+  lv(ex){
+    const pr=!!(curBs()&&curBs().lvPreise);
+    return {
+      title:t(ex?'Position bearbeiten':'Position anlegen'),col:'lv',
+      html:
+        '<div class="two"><div class="fld"><label class="lab" for="f-pos">'+t('Pos.-Nr.')+'</label><input id="f-pos" autocomplete="off" value="'+esc(ex?ex.pos:'')+'"></div><div class="fld"><label class="lab" for="f-einheit">'+t('Einheit')+'</label><input id="f-einheit" list="f-einh-list" autocomplete="off" value="'+esc(ex?ex.einheit:'')+'"><datalist id="f-einh-list">'+['m','lfm','Stk','psch','m²','m³','t','h','kg','Std'].map(u=>'<option value="'+u+'"></option>').join('')+'</datalist></div></div>'+
+        '<div class="fld"><label class="lab" for="f-text">'+t('Kurztext')+'</label><input id="f-text" autocomplete="off" value="'+esc(ex?ex.text:'')+'"></div>'+
+        '<div class="two"><div class="fld"><label class="lab" for="f-soll">'+t('Soll-Menge')+'</label><input id="f-soll" inputmode="decimal" autocomplete="off" value="'+esc(ex?nDE(ex.soll):'')+'"></div>'+(pr?'<div class="fld"><label class="lab" for="f-ep">'+t('Einheitspreis (€)')+'</label><input id="f-ep" inputmode="decimal" autocomplete="off" value="'+esc(ex&&ex.ep>0?nDE(ex.ep):'')+'"></div>':'')+'</div>',
+      collect(p){
+        const pos=p.querySelector('#f-pos').value.trim(),text=p.querySelector('#f-text').value.trim();
+        if(!pos)return {error:t('Bitte eine Positionsnummer eingeben.')};
+        if(!text)return {error:t('Bitte einen Kurztext eingeben.')};
+        const soll=pnLv(p.querySelector('#f-soll').value);
+        if(isNaN(soll)||soll<0)return {error:t('Bitte eine Soll-Menge eingeben (0 oder größer).')};
+        const epEl=p.querySelector('#f-ep'),ep=epEl&&epEl.value.trim()?pnLv(epEl.value):(ex?ex.ep:null);
+        return {data:{pos:pos,text:text,einheit:p.querySelector('#f-einheit').value.trim(),soll:r2(soll),ep:(ep>0?r2(ep):null),tr:ex&&ex.tr?ex.tr:null,trSrc:ex&&ex.trSrc?ex.trSrc:null,done:ex?!!ex.done:false,sort:ex&&ex.sort!=null?ex.sort:lvList(curBs()).length}};
+      }
+    };
+  },
+
+  foto(ex){
+    return {
+      title:t('Foto'),col:'eintraege',
+      html:'<img class="big" src="'+esc(ASSET_URL(ex.assetId))+'" alt="'+t('Foto')+'">'+dateFld(ex.datum)+
+        '<div class="fld"><label class="lab" for="f-notiz">'+t('Beschriftung')+'</label><input id="f-notiz" placeholder="'+t('z. B. Schacht 2 vor dem Verfüllen')+'" autocomplete="off" value="'+esc(ex.notiz)+'"></div>',
+      collect(p){
+        const datum=p.querySelector('#f-datum').value;
+        if(!datum)return {error:t('Bitte ein Datum wählen.')};
+        return {data:{typ:'foto',datum:datum,assetId:ex.assetId,w:ex.w||0,h:ex.h||0,notiz:p.querySelector('#f-notiz').value.trim()}};
+      }
+    };
+  },
+
+  baustelle(ex){
+    return {
+      title:t(ex?'Baustelle bearbeiten':'Neue Baustelle'),col:'baustellen',
+      html:
+        abrFld(ex?(ex.abr||'leistung'):'leistung')+
+        '<div class="fld"><label class="lab" for="f-name">'+t('Baustelle')+'</label><input id="f-name" placeholder="z. B. Lindenweg 6, Stephanskirchen" autocomplete="off" value="'+esc(ex?ex.name:'')+'"></div>'+
+        '<div class="fld"><label class="lab" for="f-ag">'+t('Auftraggeber')+'</label><input id="f-ag" autocomplete="off" value="'+esc(ex?ex.auftraggeber:'')+'"></div>'+
+        '<div class="fld"><label class="lab" for="f-art">'+t('Art der Arbeit')+'</label><input id="f-art" placeholder="z. B. RW + Strom Leerrohr" autocomplete="off" value="'+esc(ex?ex.art:'')+'"></div>',
+      collect(p){
+        const name=p.querySelector('#f-name').value.trim();
+        if(!name)return {error:t('Bitte einen Namen für die Baustelle eingeben.')};
+        return {data:{abr:readAbr(p),name:name,auftraggeber:p.querySelector('#f-ag').value.trim(),art:p.querySelector('#f-art').value.trim()},stamm:null};
+      },
+      afterSave(id){S.cur=id;ls.set('bb-cur',id)}
+    };
+  }
+};
+
+/* ---------- Sheet ---------- */
+let sh=null,lastFocus=null;
+function openSheet(kind,ex){
+  const bs=curBs();
+  if(kind!=='baustelle'&&!bs)return;
+  if(!store)return;
+  const f=forms[kind](ex);
+  const locked=!!(ex&&ex.id&&f.col==='eintraege'&&isLocked(ex.id));
+  sh={kind:kind,ex:ex||null,f:f,busy:false,locked:locked};
+  lastFocus=document.activeElement;
+  const p=$('#panel');
+  p.innerHTML='<div class="phead"><h2>'+f.title+'</h2><button type="button" class="icon-btn x" data-close aria-label="'+t('Schließen')+'">×</button></div>'+
+    (locked?note('🔒 '+t('Gesperrt: Dieser Eintrag ist in einem unterschriebenen Regiebericht und kann nicht mehr geändert werden.')):'')+
+    '<form class="f" id="frm" novalidate>'+f.html+'<p class="err" id="err" role="alert" hidden></p><div class="actions">'+
+    (locked?'<button type="button" class="btn" data-close>'+t('Schließen')+'</button>':
+    '<button type="submit" class="btn primary" id="btn-save">'+t('Speichern')+'</button>'+
+    (f.more?'<button type="button" class="btn" id="btn-more">'+t('Speichern + nächste Position')+'</button>':'')+
+    (ex&&kind!=='baustelle'?'<button type="button" class="btn danger" id="btn-del">'+t('Löschen')+'</button>':''))+
+    '</div></form>';
+  p.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+    const g=c.closest('.chips')||p;
+    g.querySelectorAll('.chip').forEach(o=>o.setAttribute('aria-pressed','false'));
+    c.setAttribute('aria-pressed','true');
+  }));
+  if(locked)p.querySelectorAll('#frm input,#frm select,#frm textarea,#frm .chip,#frm [data-step]').forEach(x=>{x.disabled=true});
+  p.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{
+    const i=p.querySelector('#'+b.dataset.for),v=pn(i.value)||0;
+    i.value=nDE(Math.max(0,r2(v+Number(b.dataset.step))));
+  }));
+  if(f.wire)f.wire(p);
+  p.querySelector('#frm').addEventListener('submit',e=>{e.preventDefault();save(false)});
+  const more=p.querySelector('#btn-more');if(more)more.addEventListener('click',()=>save(true));
+  const del=p.querySelector('#btn-del');
+  if(del)del.addEventListener('click',()=>{
+    if(del.dataset.arm!=='1'){
+      del.dataset.arm='1';del.textContent=t('Wirklich löschen?');
+      setTimeout(()=>{if(del.isConnected){del.dataset.arm='';del.textContent=t('Löschen')}},4000);
+      return;
+    }
+    doDelete();
+  });
+  $('#sheet').hidden=false;document.body.classList.add('lock');p.scrollTop=0;
+}
+function closeSheet(){
+  $('#sheet').hidden=true;$('#panel').innerHTML='';$('#panel').classList.remove('wide');document.body.classList.remove('lock');sh=null;
+  if(lastFocus&&lastFocus.isConnected)try{lastFocus.focus()}catch(e){}
+}
+function showErr(msg){const e=$('#err');if(!e)return;e.textContent=msg;e.hidden=false}
+function setBusy(b){
+  if(sh)sh.busy=b;
+  document.querySelectorAll('#panel .actions .btn').forEach(x=>{x.disabled=b});
+}
+async function save(more){
+  if(!sh||sh.busy||sh.locked)return;
+  const p=$('#panel'),f=sh.f,ex=sh.ex,kind=sh.kind;
+  const e=$('#err');if(e)e.hidden=true;
+  const r=f.collect(p);
+  if(r.error){showErr(r.error);return}
+  setBusy(true);
+  try{
+    const id=ex?ex.id:genId();
+    const data=Object.assign({},r.data);
+    if(kind!=='baustelle')data.bsId=ex?ex.bsId:curBs().id;
+    data.created=ex&&ex.created?ex.created:new Date().toISOString();
+    if(f.col==='eintraege'){const ft=d=>(d.notiz||'')+'|'+(d.taetigkeit||'');data.lang=ex&&ft(ex)===ft(data)?(ex.lang||'de'):LANG}
+    if(kind==='baustelle'&&ex&&ex.lvPreise)data.lvPreise=true;
+    if(r.batch){await importBatch(r.batch);if(trCfg().key)setTimeout(()=>translateLv(true),300)}
+    else await store.set(f.col,id,data);
+    if(r.stamm)await store.set('stamm','listen',r.stamm);
+    if(r.remember)setLast(r.remember);
+    if(f.afterSave)f.afterSave(id);
+    toast(t('Gespeichert'));
+    if(more&&f.reset){setBusy(false);f.reset(p)}
+    else closeSheet();
+    render();
+  }catch(err){
+    setBusy(false);
+    showErr(t('Speichern fehlgeschlagen. Bitte noch einmal versuchen.'));
+  }
+}
+async function doDelete(){
+  if(!sh||sh.busy||!sh.ex||sh.locked)return;
+  setBusy(true);
+  try{
+    const ex=sh.ex;
+    await store.del(sh.f.col,ex.id);
+    if(ex.assetId&&S.assets){try{await S.assets.delete(ex.assetId)}catch(e2){}}
+    toast(t('Gelöscht'));closeSheet();render();
+  }
+  catch(err){setBusy(false);showErr(t('Löschen fehlgeschlagen. Bitte noch einmal versuchen.'))}
+}
+
+/* ---------- Fotos ---------- */
+const ASSET_URL=id=>(window.__blobUrls&&window.__blobUrls[id])||'';
+const FABL={aufmass:'+ Aufmaß',stunden:'+ Stunden',maschine:'+ Maschine',skizze:'+ Skizze',foto:'+ Foto'};
+const APP_URL='https://claude.ai/artifact/QRkmkw4US7w8Qy926RRqQW';
+const slugOf=bs=>((bs&&bs.name)||'Baustelle').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'')||'Baustelle';
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=src})}
+const canvasBlob=(c,type,q)=>new Promise(res=>c.toBlob(res,type,q));
+async function shrink(file,max){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await loadImg(url);
+    const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    const w=Math.max(1,Math.round(img.naturalWidth*k)),h=Math.max(1,Math.round(img.naturalHeight*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h);
+    return {blob:await canvasBlob(c,'image/jpeg',.82),w:w,h:h};
+  }finally{URL.revokeObjectURL(url)}
+}
+async function imgToData(src,max,q){
+  const img=await loadImg(src);
+  const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',q);
+}
+async function addPhotos(files){
+  const bs=curBs();
+  if(!bs||!S.assets||!store)return;
+  const list=Array.from(files||[]).filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name));
+  if(!list.length){toast(t('Keine Bilddatei erkannt.'));return}
+  let ok=0;
+  for(let i=0;i<list.length;i++){
+    toast(t('Foto {i} von {n} wird gespeichert …',{i:i+1,n:list.length}));
+    try{
+      const f=list[i],r=await shrink(f,1600);
+      if(!r.blob)throw new Error('blob');
+      const up=await S.assets.upload(r.blob);
+      const d=f.lastModified?new Date(f.lastModified):new Date();
+      const datum=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+      await store.set('eintraege',genId(),{typ:'foto',bsId:bs.id,datum:datum,assetId:up.id,notiz:'',lang:LANG,w:r.w,h:r.h,created:new Date().toISOString()});
+      ok++;
+    }catch(e){}
+  }
+  toast(ok===list.length?(ok===1?t('Foto gespeichert'):t('{n} Fotos gespeichert',{n:ok})):t('{ok} von {n} Fotos gespeichert. Der Rest ging nicht.',{ok:ok,n:list.length}));
+}
+function photoView(bs){
+  const es=entries('foto',bs);
+  if(!es.length)return '<p class="empty">'+t(EMPTY.foto)+'</p>';
+  return '<div class="phgrid">'+es.map(e=>'<button type="button" class="ph" data-ph="'+esc(e.id)+'"><img src="'+esc(ASSET_URL(e.assetId))+'" alt="'+esc(e.notiz||t('Foto'))+'" loading="lazy"><span>'+esc(e.notiz||dDE(e.datum))+'</span></button>').join('')+'</div>';
+}
+
+/* ---------- Skizzen ---------- */
+const SK_W=1200,SK_H=800;
+const INK={black:'#1b2228',blue:'#2563a8',red:'#c23b2e',green:'#2f7d32',brown:'#8a5a2b'};
+const INKN={black:'Schwarz',blue:'Blau',red:'Rot',green:'Grün',brown:'Braun'};
+function paintStroke(ctx,s){
+  const col=INK[s.c]||INK.black;
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=s.w||4;
+  if(s.t==='t'){ctx.font='600 '+(s.z||36)+'px Barlow, Arial, sans-serif';ctx.textBaseline='alphabetic';ctx.fillText(s.s,s.x,s.y);return}
+  const p=s.p;
+  if(!p||p.length<2)return;
+  if(p.length===2){ctx.beginPath();ctx.arc(p[0],p[1],(s.w||4)/2,0,Math.PI*2);ctx.fill();return}
+  ctx.beginPath();ctx.moveTo(p[0],p[1]);
+  if(s.t==='l'||p.length<6){for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1])}
+  else{
+    for(let i=2;i<p.length-2;i+=2){ctx.quadraticCurveTo(p[i],p[i+1],(p[i]+p[i+2])/2,(p[i+1]+p[i+3])/2)}
+    ctx.lineTo(p[p.length-2],p[p.length-1]);
+  }
+  ctx.stroke();
+}
+function paintSketch(ctx,strokes,grid,k){
+  ctx.save();ctx.scale(k,k);
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,SK_W,SK_H);
+  if(grid){
+    ctx.strokeStyle='#dfe5e9';ctx.lineWidth=1;ctx.beginPath();
+    for(let x=50;x<SK_W;x+=50){ctx.moveTo(x,0);ctx.lineTo(x,SK_H)}
+    for(let y=50;y<SK_H;y+=50){ctx.moveTo(0,y);ctx.lineTo(SK_W,y)}
+    ctx.stroke();
+  }
+  ctx.lineCap='round';ctx.lineJoin='round';
+  strokes.forEach(s=>paintStroke(ctx,s));
+  ctx.restore();
+}
+const thumbs=new Map();
+function sketchUrl(sk,k,type){
+  const key=sk.id+'|'+(sk.updated||'')+'|'+k+type;
+  if(thumbs.has(key))return thumbs.get(key);
+  const c=document.createElement('canvas');c.width=SK_W*k;c.height=SK_H*k;
+  paintSketch(c.getContext('2d'),sk.strokes||[],!!sk.grid,k);
+  const u=c.toDataURL(type,.85);thumbs.set(key,u);return u;
+}
+function sketchView(bs){
+  const l=S.skizzen.filter(s=>s.bsId===bs.id).sort((a,b)=>(b.updated||b.created||'').localeCompare(a.updated||a.created||''));
+  if(!l.length)return '<p class="empty">'+t(EMPTY.skizze)+'</p>';
+  return '<div class="skgrid">'+l.map(s=>'<button type="button" class="sk" data-sk="'+esc(s.id)+'"><img src="'+sketchUrl(s,.5,'image/jpeg')+'" alt=""><b>'+esc(s.titel||t('Skizze'))+'</b><span>'+esc(dDE(s.datum))+'</span></button>').join('')+'</div>';
+}
+function distSeg(px,py,ax,ay,bx,by){
+  const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;
+  let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
+}
+function strokeHit(s,x,y){
+  const r=18;
+  if(s.t==='t'){const w=(s.s||'').length*(s.z||36)*.55;return x>=s.x-r&&x<=s.x+w+r&&y>=s.y-(s.z||36)-r&&y<=s.y+r}
+  const p=s.p||[];
+  if(p.length===2)return Math.hypot(x-p[0],y-p[1])<r;
+  for(let i=0;i+3<p.length;i+=2){if(distSeg(x,y,p[i],p[i+1],p[i+2],p[i+3])<r)return true}
+  return false;
+}
+function openSketch(ex){
+  const bs=curBs();
+  if(!bs||!store)return;
+  const st={kind:'skizze',busy:false,id:ex?ex.id:genId(),isNew:!ex,strokes:ex&&Array.isArray(ex.strokes)?ex.strokes.slice():[],undo:[],grid:ex?!!ex.grid:true,tool:'pen',color:'black',w:5,cur:null,down:false,penSeen:false,dirty:false,erased:false,tap:null,created:ex?(ex.created||''):'',datum:ex?ex.datum:todayStr(),bsId:ex?ex.bsId:bs.id,titel0:ex?(ex.titel||''):''};
+  sh=st;lastFocus=document.activeElement;
+  const p=$('#panel');p.classList.add('wide');
+  const tools=[['pen','Stift'],['line','Linie'],['text','Text'],['erase','Radierer']].map(x=>'<button type="button" class="tb" data-tool="'+x[0]+'">'+t(x[1])+'</button>').join('');
+  const cols=Object.keys(INK).map(k=>'<button type="button" class="dot" data-col="'+k+'" style="--c:'+INK[k]+'" title="'+t(INKN[k])+'" aria-label="'+t(INKN[k])+'"></button>').join('');
+  const wds=[[3,'Dünn'],[5,'Mittel'],[10,'Dick']].map(w=>'<button type="button" class="tb" data-wd="'+w[0]+'">'+t(w[1])+'</button>').join('');
+  p.innerHTML='<div class="phead"><input id="sk-title" class="sk-title" placeholder="'+t('Titel der Skizze')+'" autocomplete="off" aria-label="'+t('Titel der Skizze')+'" value="'+esc(st.titel0)+'"><button type="button" class="btn primary" id="sk-done">'+t('Fertig')+'</button><button type="button" class="icon-btn x" data-close aria-label="'+t('Speichern und schließen')+'">×</button></div>'+
+    '<div class="tools" role="toolbar" aria-label="'+t('Werkzeuge')+'">'+tools+'<span class="sep"></span><button type="button" class="tb" id="sk-undo">'+t('Zurück')+'</button><button type="button" class="tb" id="sk-grid">'+t('Raster')+'</button><button type="button" class="tb" id="sk-clear">'+t('Leeren')+'</button></div>'+
+    '<div class="tools" aria-label="'+t('Farbe und Stärke')+'">'+cols+'<span class="sep"></span>'+wds+'</div>'+
+    '<div class="cv-wrap"><canvas id="cv" aria-label="'+t('Zeichenfläche')+'"></canvas><input id="cv-txt" class="cv-txt" hidden autocomplete="off" aria-label="'+t('Text')+'"></div>'+
+    '<p class="muted" style="margin:8px 0">'+t('Mit Finger oder Stift zeichnen. Beim Zeichnen mit dem Stift wird die Handfläche ignoriert. „Fertig“ speichert die Skizze.')+'</p>'+
+    '<p class="err" id="err" role="alert" hidden></p>'+
+    (st.isNew?'':'<div class="actions"><button type="button" class="btn danger" id="sk-del">'+t('Skizze löschen')+'</button></div>');
+  const cv=p.querySelector('#cv'),ctx=cv.getContext('2d'),K=2;
+  cv.width=SK_W*K;cv.height=SK_H*K;
+  const upd=()=>{
+    p.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===st.tool)));
+    p.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.col===st.color)));
+    p.querySelectorAll('[data-wd]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.wd===st.w)));
+    p.querySelector('#sk-grid').setAttribute('aria-pressed',String(st.grid));
+  };
+  const redraw=()=>{
+    paintSketch(ctx,st.strokes,st.grid,K);
+    if(st.cur){ctx.save();ctx.scale(K,K);ctx.lineCap='round';ctx.lineJoin='round';paintStroke(ctx,st.cur);ctx.restore()}
+  };
+  const pos=e=>{const r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)/r.width*SK_W),Math.round((e.clientY-r.top)/r.height*SK_H)]};
+  const push=()=>{st.undo.push(st.strokes.slice());if(st.undo.length>60)st.undo.shift()};
+  const txt=p.querySelector('#cv-txt');
+  const commit=()=>{
+    if(txt.hidden)return;
+    const v=txt.value.trim();txt.hidden=true;
+    if(v){push();st.strokes.push({t:'t',c:st.color,s:v.slice(0,80),x:+txt.dataset.x,y:+txt.dataset.y,z:36});st.dirty=true;redraw()}
+  };
+  st.commit=commit;
+  const showText=t=>{
+    const r=cv.getBoundingClientRect(),wr=cv.parentElement.getBoundingClientRect();
+    txt.hidden=false;txt.value='';txt.dataset.x=t[0];txt.dataset.y=t[1];
+    txt.style.left=Math.max(0,Math.min(r.left-wr.left+t[0]/SK_W*r.width,wr.width-150))+'px';
+    txt.style.top=Math.max(0,r.top-wr.top+t[1]/SK_H*r.height-24)+'px';
+    txt.style.color=INK[st.color];
+    txt.focus();
+  };
+  txt.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit()}e.stopPropagation()});
+  txt.addEventListener('blur',commit);
+  const eraseAt=(x,y)=>{
+    for(let i=st.strokes.length-1;i>=0;i--){
+      if(strokeHit(st.strokes[i],x,y)){st.strokes=st.strokes.filter((_,j)=>j!==i);st.erased=true;st.dirty=true;redraw();return}
+    }
+  };
+  cv.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='pen')st.penSeen=true;
+    if(e.pointerType==='touch'&&st.penSeen)return;
+    if(e.button>0)return;
+    commit();e.preventDefault();
+    const q=pos(e);
+    st.down=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    if(st.tool==='pen')st.cur={t:'p',c:st.color,w:st.w,p:[q[0],q[1]]};
+    else if(st.tool==='line')st.cur={t:'l',c:st.color,w:st.w,p:[q[0],q[1],q[0],q[1]]};
+    else if(st.tool==='erase'){push();st.erased=false;eraseAt(q[0],q[1])}
+    else if(st.tool==='text')st.tap=q;
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!st.down)return;
+    if(e.pointerType==='touch'&&st.penSeen)return;
+    const q=pos(e);let x=q[0],y=q[1];
+    if(st.tool==='pen'&&st.cur){
+      const a=st.cur.p,lx=a[a.length-2],ly=a[a.length-1];
+      if(Math.hypot(x-lx,y-ly)<2)return;
+      a.push(x,y);
+      ctx.save();ctx.scale(K,K);ctx.lineCap='round';ctx.strokeStyle=INK[st.cur.c];ctx.lineWidth=st.cur.w;
+      ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x,y);ctx.stroke();ctx.restore();
+    }else if(st.tool==='line'&&st.cur){
+      const x0=st.cur.p[0],y0=st.cur.p[1];
+      if(Math.abs(y-y0)<12)y=y0;
+      if(Math.abs(x-x0)<12)x=x0;
+      st.cur.p=[x0,y0,x,y];redraw();
+    }else if(st.tool==='erase')eraseAt(x,y);
+  });
+  const end=()=>{
+    if(!st.down)return;
+    st.down=false;
+    if(st.tool==='pen'&&st.cur){push();st.strokes.push(st.cur);st.dirty=true;st.cur=null;redraw()}
+    else if(st.tool==='line'&&st.cur){
+      const c=st.cur;st.cur=null;
+      if(Math.hypot(c.p[2]-c.p[0],c.p[3]-c.p[1])>4){push();st.strokes.push(c);st.dirty=true}
+      redraw();
+    }else if(st.tool==='erase'){if(!st.erased)st.undo.pop();redraw()}
+    else if(st.tool==='text'&&st.tap){const t=st.tap;st.tap=null;showText(t)}
+  };
+  cv.addEventListener('pointerup',end);
+  cv.addEventListener('pointercancel',end);
+  p.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{commit();st.tool=b.dataset.tool;upd()}));
+  p.querySelectorAll('[data-col]').forEach(b=>b.addEventListener('click',()=>{st.color=b.dataset.col;upd()}));
+  p.querySelectorAll('[data-wd]').forEach(b=>b.addEventListener('click',()=>{st.w=+b.dataset.wd;upd()}));
+  p.querySelector('#sk-undo').addEventListener('click',()=>{commit();if(st.undo.length){st.strokes=st.undo.pop();st.dirty=true;redraw()}});
+  p.querySelector('#sk-grid').addEventListener('click',()=>{st.grid=!st.grid;st.dirty=true;upd();redraw()});
+  const clr=p.querySelector('#sk-clear');
+  clr.addEventListener('click',()=>{
+    commit();
+    if(!st.strokes.length)return;
+    if(clr.dataset.arm!=='1'){clr.dataset.arm='1';clr.textContent=t('Wirklich leeren?');setTimeout(()=>{if(clr.isConnected){clr.dataset.arm='';clr.textContent=t('Leeren')}},4000);return}
+    push();st.strokes=[];st.dirty=true;clr.dataset.arm='';clr.textContent=t('Leeren');redraw();
+  });
+  p.querySelector('#sk-done').addEventListener('click',sketchClose);
+  const del=p.querySelector('#sk-del');
+  if(del)del.addEventListener('click',async()=>{
+    if(del.dataset.arm!=='1'){del.dataset.arm='1';del.textContent=t('Wirklich löschen?');setTimeout(()=>{if(del.isConnected){del.dataset.arm='';del.textContent=t('Skizze löschen')}},4000);return}
+    if(st.busy)return;st.busy=true;
+    try{await store.del('skizzen',st.id);toast(t('Gelöscht'));closeSheet();render()}
+    catch(e){st.busy=false;showErr(t('Löschen fehlgeschlagen. Bitte noch einmal versuchen.'))}
+  });
+  upd();redraw();
+  $('#sheet').hidden=false;document.body.classList.add('lock');p.scrollTop=0;
+}
+async function sketchSave(){
+  const st=sh;
+  if(!st||st.kind!=='skizze')return true;
+  if(st.commit)st.commit();
+  const p=$('#panel'),titel=p.querySelector('#sk-title').value.trim();
+  if(st.isNew&&!st.strokes.length)return true;
+  if(!st.dirty&&titel===st.titel0)return true;
+  const now=new Date().toISOString();
+  const data={bsId:st.bsId,titel:titel||('Skizze '+dDE(st.datum)),datum:st.datum,strokes:st.strokes,grid:st.grid,created:st.created||now,updated:now};
+  if(JSON.stringify(data).length>230000){showErr(t('Die Skizze ist zu groß zum Speichern. Bitte teile sie auf zwei Skizzen auf.'));return false}
+  await store.set('skizzen',st.id,data);
+  toast(t('Skizze gespeichert'));
+  return true;
+}
+async function sketchClose(){
+  const st=sh;
+  if(!st||st.kind!=='skizze'||st.busy)return;
+  st.busy=true;
+  let ok=false;
+  try{ok=await sketchSave()}catch(e){showErr(t('Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))}
+  if(ok){closeSheet();render()}else st.busy=false;
+}
+
+/* ---------- Leistungsverzeichnis ---------- */
+EMPTY.lv='Noch kein LV. Tippe auf „LV einfügen“ und füge die Positionen aus Excel ein, oder lege einzelne Positionen mit „+ Position“ an.';
+FABL.lv='+ Position';
+const lvList=bs=>S.lv.filter(x=>x.bsId===bs.id).sort((a,b)=>((a.sort==null?0:a.sort)-(b.sort==null?0:b.sort))||String(a.pos).localeCompare(String(b.pos),'de',{numeric:true}));
+const lvIst=id=>r2(S.eintraege.filter(e=>e.typ==='aufmass'&&e.lvId===id).reduce((a,e)=>a+(Number(e.menge)||0),0));
+const eur=n=>Number(n).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+function pnLv(v){
+  let s=String(v==null?'':v).replace(/[\s€]/g,'');
+  if(!s)return NaN;
+  if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');
+  const n=parseFloat(s);return isFinite(n)?n:NaN;
+}
+function parseLv(text){
+  const rows=[];let skipped=0;
+  String(text||'').split(/\r?\n/).forEach(line=>{
+    if(!line.trim())return;
+    let c=null;
+    if(line.indexOf('\t')>=0)c=line.split('\t');
+    else if(line.split(';').length>=3)c=line.split(';');
+    else{
+      const m=line.match(/^\s*(\S+)\s+(.+?)\s+(-?[\d.]*\d(?:,\d+)?)\s+([A-Za-zäöüÄÖÜ²³%./]+)(?:\s+(-?[\d.]*\d(?:,\d+)?)\s*€?)?\s*$/);
+      if(m)c=[m[1],m[2],m[3],m[4],m[5]||''];
+    }
+    if(!c){skipped++;return}
+    c=c.map(x=>x.trim());
+    const soll=pnLv(c[2]);
+    if(isNaN(soll)||!c[0]){skipped++;return}
+    const ep=c[4]?pnLv(c[4]):NaN;
+    rows.push({pos:c[0],text:c[1]||'',einheit:c[3]||'',soll:r2(soll),ep:ep>0?r2(ep):null});
+  });
+  return {rows:rows,skipped:skipped};
+}
+async function importBatch(list){
+  const bs=curBs(),base=lvList(bs).length,now=new Date().toISOString();
+  for(let i=0;i<list.length;i+=10){
+    await Promise.all(list.slice(i,i+10).map((d,j)=>store.set('lv',genId(),{bsId:bs.id,pos:d.pos,text:d.text,einheit:d.einheit,soll:d.soll,ep:d.ep,done:false,sort:base+i+j,created:now})));
+  }
+}
+function lvFld(val){
+  const l=curBs()?lvList(curBs()):[];
+  if(!l.length)return '';
+  return '<div class="fld"><label class="lab" for="f-lv">'+t('LV-Position (optional)')+'</label><select id="f-lv"><option value="">'+t('keine')+'</option>'+l.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===val?' selected':'')+'>'+esc(x.pos+' · '+String(lvText(x)).slice(0,60))+'</option>').join('')+'</select></div>';
+}
+function lvTag(id){
+  if(!id)return '';
+  const x=S.lv.find(v=>v.id===id);
+  return x?'<span>LV '+esc(x.pos)+'</span>':'';
+}
+function lvRow(x,pr){
+  const ist=lvIst(x.id),pct=x.soll>0?Math.min(100,Math.round(ist/x.soll*100)):0;
+  return '<li class="lvrow'+(x.done?' done':'')+'"><button type="button" class="chk" data-chk="'+esc(x.id)+'" aria-pressed="'+(x.done?'true':'false')+'" aria-label="'+t('Erledigt')+'"></button><button type="button" class="row" data-lv="'+esc(x.id)+'"><div class="row-main"><div class="row-title">'+esc(x.pos)+' · '+esc(lvText(x))+'</div><div class="row-sub">'+(lvText(x)!==x.text?'<span>DE: '+esc(x.text)+'</span>':'')+'<span>'+t('Soll')+' '+fmt(x.soll)+' '+esc(t(x.einheit))+'</span><span>'+t('Ist')+' '+fmt(ist)+'</span>'+(pr&&x.ep>0?'<span>'+eur(x.ep)+' / '+esc(x.einheit)+'</span>':'')+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></div><div class="qty"><b>'+pct+'</b><span>%</span></div></button></li>';
+}
+function lvView(bs){
+  const all=lvList(bs),pr=!!bs.lvPreise;
+  let h='<div class="actions"><button type="button" class="btn primary" data-act="lv-import">'+t('LV einfügen')+'</button><button type="button" class="btn" data-act="lv-preise">'+t(pr?'Preise anzeigen: an':'Preise anzeigen: aus')+'</button>'+(trCfg().key?'<button type="button" class="btn" data-act="tr-run"'+(S.busyTr?' disabled':'')+'>'+(S.busyTr?'LV wird übersetzt …':'LV übersetzen')+'</button>':'')+'</div>';
+  if(!all.length)return h+'<p class="empty">'+t(EMPTY.lv)+'</p>';
+  const done=all.filter(x=>x.done).length;
+  let sum='';
+  if(pr){
+    const soll=all.reduce((a,x)=>a+(x.ep>0?x.soll*x.ep:0),0),ist=all.reduce((a,x)=>a+(x.ep>0?lvIst(x.id)*x.ep:0),0);
+    sum=' · '+t('Soll')+' '+eur(soll)+' · '+t('Ist')+' '+eur(ist);
+  }
+  h+='<p class="muted" style="margin:14px 2px 8px">'+t('{n} von {m} erledigt',{n:done,m:all.length})+sum+'</p>';
+  h+='<div class="chips lvf" role="group" aria-label="'+t('Filter')+'">'+[['alle','Alle'],['offen','Offen'],['erledigt','Erledigt']].map(f=>'<button type="button" class="chip" data-lvf="'+f[0]+'" style="--c:var(--accent)" aria-pressed="'+(S.lvf===f[0])+'">'+t(f[1])+'</button>').join('')+'</div>';
+  const l=all.filter(x=>S.lvf==='alle'||(S.lvf==='offen'?!x.done:!!x.done));
+  h+=l.length?'<ul class="list">'+l.map(x=>lvRow(x,pr)).join('')+'</ul>':'<p class="empty">'+t('Keine Positionen in diesem Filter.')+'</p>';
+  h+='<div class="actions" style="margin-top:16px"><button type="button" class="btn danger" data-act="lv-clear">'+t(S.lvArm?'Wirklich alle löschen?':'Alle Positionen löschen')+'</button></div>';
+  return h;
+}
+async function lvToggle(id){
+  const x=S.lv.find(v=>v.id===id);if(!x||!store)return;
+  const d=Object.assign({},x);delete d.id;d.done=!x.done;
+  try{await store.set('lv',id,d)}catch(e){toast(t('Speichern fehlgeschlagen.'))}
+}
+async function lvPreise(){
+  const bs=curBs();if(!bs||!store)return;
+  const d=Object.assign({},bs);delete d.id;d.lvPreise=!bs.lvPreise;
+  try{await store.set('baustellen',bs.id,d)}catch(e){toast(t('Speichern fehlgeschlagen.'))}
+}
+async function lvClear(){
+  const bs=curBs();if(!bs||!store)return;
+  if(!S.lvArm){S.lvArm=true;draw();setTimeout(()=>{S.lvArm=false;draw()},4000);return}
+  S.lvArm=false;
+  try{for(const x of lvList(bs))await store.del('lv',x.id);toast(t('LV gelöscht'))}catch(e){toast(t('Löschen fehlgeschlagen.'))}
+  draw();
+}
+
+/* ---------- Bericht und PC-Verknüpfung ---------- */
+function exportCard(bs){
+  const nS=S.skizzen.filter(s=>s.bsId===bs.id).length,nF=entries('foto',bs).length;
+  let h='<div class="card"><div class="card-h"><b>'+t('Baustelle als eine Datei')+'</b></div><div class="pad"><p class="muted">'+t('Bericht mit Aufmaß, Stunden, Maschinen, {s} und {f}. Die Datei öffnet sich am PC im Browser und lässt sich dort als PDF drucken.',{s:t(nS===1?'{n} Skizze':'{n} Skizzen',{n:nS}),f:t(nF===1?'{n} Foto':'{n} Fotos',{n:nF})})+'</p>';
+  h+=S.dl?'<div class="actions"><button type="button" class="btn primary" data-act="report"'+(S.busyReport?' disabled':'')+'>'+t(S.busyReport?'Bericht wird erstellt …':'Bericht speichern')+'</button></div>':'<p class="muted">'+t('Speichern ist in dieser Ansicht nicht verfügbar.')+'</p>';
+  h+='</div></div>';
+  return h;
+}
+async function saveShortcut(){
+  if(!S.dl)return;
+  const html='<!doctype html><html lang="de"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url='+APP_URL+'"></head><body><p>Baustellenbuch wird geöffnet. Falls nichts passiert: <a href="'+APP_URL+'">hier klicken</a>.</p></body></html>';
+  try{await S.dl.save({filename:'Baustellenbuch.html',data:html});toast(t('Verknüpfung gespeichert.'))}
+  catch(e){if(!e||e.code!=='declined')toast(t('Speichern nicht möglich.'))}
+}
+function rTbl(head,rows,num){
+  return '<table><thead><tr>'+head.map((h,i)=>'<th'+(num.indexOf(i)>=0?' class="n"':'')+'>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(num.indexOf(i)>=0?' class="n"':'')+'>'+trMark(esc(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+async function exportReport(){
+  const bs=curBs();
+  if(!bs||!S.dl||S.busyReport)return;
+  S.busyReport=true;draw();
+  toast(t('Bericht wird erstellt …'));
+  try{
+    const html=await buildReport(bs);
+    await S.dl.save({filename:slugOf(bs)+'-Baustelle-'+todayStr()+'.html',data:new Blob([html],{type:'text/html'})});
+    toast(t('Bericht gespeichert.'));
+  }catch(e){
+    if(!e||e.code!=='declined')toast(t('Bericht konnte nicht gespeichert werden.'));
+  }finally{S.busyReport=false;draw()}
+}
+async function buildReport(bs){
+  {
+    const A=entries('aufmass',bs).slice().reverse(),H=entries('stunden',bs).slice().reverse(),M=entries('maschine',bs).slice().reverse(),F=entries('foto',bs).slice().reverse();
+    const K=S.skizzen.filter(s=>s.bsId===bs.id).sort((a,b)=>(a.datum||'').localeCompare(b.datum||''));
+    let b='';
+    b+='<h2>Aufmaß</h2>';
+    if(!A.length)b+='<p class="meta">Kein Aufmaß erfasst.</p>';
+    SYSTEME.forEach(s=>{
+      const rows=A.filter(e=>e.system===s);if(!rows.length)return;
+      const m=new Map();
+      rows.forEach(e=>{const k=[e.material,e.dn||'',e.dn2||'',e.einheit].join('\u0001');m.set(k,(m.get(k)||0)+e.menge)});
+      const lines=Array.from(m.entries()).sort((x,y)=>x[0].localeCompare(y[0],'de')).map(x=>{const q=x[0].split('\u0001');return [q[0]+(q[1]?' '+dnLabel(q[1],q[2]):''),fmt(r2(x[1])),q[3]]});
+      b+='<h3>'+esc(SYSNAME[s])+'</h3>'+rTbl(['Position','Menge','Einheit'],lines,[1]);
+    });
+    if(A.length){
+      b+='<h3>Alle Positionen</h3>'+rTbl(['Datum','Abrechnung','System','Position','Menge','Einheit','LV','Notiz'],A.map(e=>{const x=lvById(e.lvId);return [dDE(e.datum),abrDE(abrOf(e,bs)),e.system,e.material+(e.dn?' '+dnLabel(e.dn,e.dn2):''),fmt(e.menge),e.einheit,x?x.pos:'',noteDE(e,'notiz')]}),[4]);
+    }
+    b+='<h2>Stunden</h2>';
+    if(!H.length)b+='<p class="meta">Keine Stunden erfasst.</p>';
+    else{
+      const pm=new Map();H.forEach(e=>{pm.set(e.person,(pm.get(e.person)||0)+(Number(e.std)||0))});
+      b+=rTbl(['Datum','Abrechnung','Person','Von–Bis','Pause (min)','Std','LV / Tätigkeit'],H.map(e=>[dDE(e.datum),abrDE(abrOf(e,bs)),e.person,e.von+'–'+e.bis,String(e.pause||0),fmt(e.std),actText(e,true)]),[4,5]);
+      b+='<h3>Summe pro Person</h3>'+rTbl(['Person','Std'],Array.from(pm.entries()).sort((x,y)=>x[0].localeCompare(y[0],'de')).map(x=>[x[0],fmt(r2(x[1]))]).concat([['Gesamt',fmt(sumStd(H))]]),[1]);
+    }
+    b+='<h2>Maschinen</h2>';
+    if(!M.length)b+='<p class="meta">Keine Maschinen eingetragen.</p>';
+    else{
+      const mm=new Map();M.forEach(e=>{mm.set(e.maschine,(mm.get(e.maschine)||0)+(Number(e.std)||0))});
+      b+=rTbl(['Datum','Abrechnung','Maschine','Std','Fahrer','Notiz'],M.map(e=>[dDE(e.datum),abrDE(abrOf(e,bs)),e.maschine,fmt(e.std),e.fahrer||'',noteDE(e,'notiz')]),[3]);
+      b+='<h3>Summe pro Maschine</h3>'+rTbl(['Maschine','Std'],Array.from(mm.entries()).sort((x,y)=>x[0].localeCompare(y[0],'de')).map(x=>[x[0],fmt(r2(x[1]))]).concat([['Gesamt',fmt(sumStd(M))]]),[1]);
+    }
+    const L=lvList(bs),pr=!!bs.lvPreise;
+    b+='<h2>Leistungsverzeichnis</h2>';
+    if(!L.length)b+='<p class="meta">Kein LV vorhanden.</p>';
+    else b+=rTbl(['Pos.','Kurztext','Einheit','Soll','Ist','Erledigt'].concat(pr?['EP','Ist-Summe']:[]),L.map(x=>[x.pos,x.text,x.einheit,fmt(x.soll),fmt(lvIst(x.id)),x.done?'ja':'nein'].concat(pr?[x.ep>0?eur(x.ep):'',x.ep>0?eur(lvIst(x.id)*x.ep):'']:[])),pr?[3,4,6,7]:[3,4]);
+    b+='<h2>Skizzen</h2>';
+    if(!K.length)b+='<p class="meta">Keine Skizzen vorhanden.</p>';
+    else b+=K.map(s=>'<figure class="sk"><img src="'+sketchUrl(s,1,'image/png')+'" alt="'+esc(s.titel||'Skizze')+'"><figcaption>'+esc(s.titel||'Skizze')+' · '+esc(dDE(s.datum))+'</figcaption></figure>').join('');
+    b+='<h2>Fotos</h2>';
+    if(!F.length)b+='<p class="meta">Keine Fotos vorhanden.</p>';
+    else{
+      let figs='',miss=0;
+      for(let i=0;i<F.length;i++){
+        toast(t('Foto {i} von {n} wird eingebettet …',{i:i+1,n:F.length}));
+        let u=null;try{u=await imgToData(ASSET_URL(F[i].assetId),1400,.8)}catch(e){u=null}
+        if(!u)miss++;
+        figs+='<figure>'+(u?'<img src="'+u+'" alt="">':'<p class="meta">Foto konnte nicht eingebettet werden.</p>')+'<figcaption>'+esc(F[i].notiz||'')+(F[i].notiz?' · ':'')+esc(dDE(F[i].datum))+'</figcaption></figure>';
+      }
+      b+='<div class="grid">'+figs+'</div>';
+      if(miss)toast(t('{n} Foto(s) konnten nicht eingebettet werden.',{n:miss}));
+    }
+    const css='.trl{color:#566570;font-size:12px}body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#1b2228;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:30px 0 8px;border-bottom:2px solid #f2a900;padding-bottom:4px;break-after:avoid}h3{font-size:15px;margin:16px 0 6px;break-after:avoid}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{padding:6px 8px;border-bottom:1px solid #d5dce0;text-align:left;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#566570}.n{text-align:right;white-space:nowrap}.meta{color:#566570}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}figure{margin:0 0 12px;break-inside:avoid}figure img{width:100%;display:block;border:1px solid #d5dce0}figcaption{font-size:12px;color:#566570;padding:4px 0}@media print{body{margin:0}}';
+    const info=[bs.auftraggeber?'Auftraggeber: '+bs.auftraggeber:'',bs.art?'Art der Arbeit: '+bs.art:'','Erstellt am '+new Date().toLocaleDateString('de-DE')].filter(Boolean).map(esc).join(' · ');
+    const RG=S.regie.filter(r=>r.bsId===bs.id).sort((x,y)=>(x.datum||'').localeCompare(y.datum||'')||(x.signedAt||'').localeCompare(y.signedAt||''));
+    if(RG.length){
+      b+='<h2>Regieberichte</h2>'+RG.map(r=>'<h3>'+esc(dDE(r.datum))+' · unterschrieben von '+esc(r.name)+'</h3>'+regieTables(r.snapshot||[],true)+'<img src="'+esc(r.sig)+'" alt="Unterschrift" style="max-width:320px;width:100%;border:1px solid #d5dce0"><p class="meta">Unterschrieben am '+esc(dtDE(r.signedAt))+' · Kontrollnummer '+esc(fmtHash(r.hash))+'</p>').join('');
+    }
+    const openR=regieEntries(bs).filter(e=>!isLocked(e.id)).length;
+    if(openR)b+='<p class="meta"><b>Hinweis:</b> '+openR+' Regie-Einträge sind noch nicht vom Bauherrn unterschrieben.</p>';
+    const info2=info+' · Abrechnung: '+abrDE(bs.abr||'leistung');
+    return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(bs.name)+'</title><style>'+css+'</style></head><body><h1>'+esc(bs.name)+'</h1><p class="meta">'+info2+'</p>'+b+'</body></html>';
+  }
+}
+
+/* ---------- Ereignisse ---------- */
+function applyLang(){
+  document.documentElement.lang=LANG;
+  $('#brand').textContent=t('Baustellenbuch');
+  document.title=t('Baustellenbuch');
+  $('#langCode').textContent=LANG.toUpperCase();
+  $('#langBtn').setAttribute('aria-label',t('Sprache'));
+  $('#bsSel').setAttribute('aria-label',t('Baustelle'));
+  $('#bsNew').setAttribute('aria-label',t('Neue Baustelle anlegen'));
+  document.querySelector('nav.tabs').setAttribute('aria-label',t('Bereiche'));
+  $('#tabs').innerHTML=TABS.map(x=>'<button type="button" role="tab" data-tab="'+x[0]+'" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg><span>'+t(x[1])+'</span></button>').join('');
+}
+function openLang(){
+  if(sh)closeSheet();
+  sh={kind:'lang',busy:false};lastFocus=document.activeElement;
+  const p=$('#panel');
+  p.innerHTML='<div class="phead"><h2>'+t('Sprache wählen')+'</h2><button type="button" class="icon-btn x" data-close aria-label="'+t('Schließen')+'">×</button></div>'+
+    '<div class="langlist">'+LANGS.map(l=>'<button type="button" class="btn" data-lang="'+l[0]+'" aria-pressed="'+(l[0]===LANG)+'"><span>'+l[1]+'</span><span>'+l[0].toUpperCase()+'</span></button>').join('')+'</div>'+
+    '<p class="muted" style="margin:14px 2px 0">'+t('Material, Maschinen und Auswahlfelder kommen im Export immer auf Deutsch heraus. Eigene Notizen bleiben im Original und werden in der Datei mit ihrer Sprache markiert.')+'</p>';
+  p.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
+    LANG=b.dataset.lang;try{localStorage.setItem('bb-lang',LANG)}catch(e){}
+    applyLang();closeSheet();draw();
+  }));
+  $('#sheet').hidden=false;document.body.classList.add('lock');p.scrollTop=0;
+}
+function bindUi(){
+  applyLang();
+  $('#langBtn').addEventListener('click',openLang);
+  $('#tabs').addEventListener('click',e=>{
+    const b=e.target.closest('[data-tab]');if(!b)return;
+    S.tab=b.dataset.tab;draw();window.scrollTo(0,0);
+  });
+  $('#bsSel').addEventListener('change',e=>{S.cur=e.target.value;ls.set('bb-cur',S.cur);draw()});
+  $('#bsNew').addEventListener('click',()=>openSheet('baustelle'));
+  $('#fab').addEventListener('click',()=>{
+    if(S.tab==='foto'){const i=$('#photoIn');i.value='';i.click();return}
+    if(S.tab==='skizze'){openSketch();return}
+    openSheet(S.tab);
+  });
+  $('#photoIn').addEventListener('change',e=>{addPhotos(e.target.files)});
+  $('#bsIn').addEventListener('change',e=>{importBs(e.target.files&&e.target.files[0])});
+  $('#packIn').addEventListener('change',e=>{trPack(e.target.files&&e.target.files[0])});
+  $('#main').addEventListener('click',e=>{
+    const ck=e.target.closest('[data-chk]');
+    if(ck){lvToggle(ck.dataset.chk);return}
+    const lr=e.target.closest('[data-lv]');
+    if(lr){const x=S.lv.find(v=>v.id===lr.dataset.lv);if(x)openSheet('lv',x);return}
+    const lf=e.target.closest('[data-lvf]');
+    if(lf){S.lvf=lf.dataset.lvf;draw();return}
+    const ph=e.target.closest('[data-ph]');
+    if(ph){const en=S.eintraege.find(x=>x.id===ph.dataset.ph);if(en)openSheet('foto',en);return}
+    const sk=e.target.closest('[data-sk]');
+    if(sk){const s=S.skizzen.find(x=>x.id===sk.dataset.sk);if(s)openSketch(s);return}
+    const rn=e.target.closest('[data-regie-new]');
+    if(rn){openRegie(rn.dataset.regieNew);return}
+    const rr=e.target.closest('[data-regie]');
+    if(rr){saveRegie(rr.dataset.regie);return}
+    const r=e.target.closest('.row');
+    if(r){const en=S.eintraege.find(x=>x.id===r.dataset.id);if(en)openSheet(en.typ,en);return}
+    const a=e.target.closest('[data-act]');if(!a)return;
+    const act=a.dataset.act;
+    if(act==='new-bs')openSheet('baustelle');
+    else if(act==='edit-bs')openSheet('baustelle',curBs());
+    else if(act.indexOf('csv-')===0)exportCsv(act.slice(4));
+    else if(act==='lv-import')openSheet('lvimport');
+    else if(act==='lv-preise')lvPreise();
+    else if(act==='lv-clear')lvClear();
+    else if(act==='report')exportReport();
+    else if(act==='pack')exportPack();
+    else if(act==='pack-share')sharePack();
+    else if(act==='bs-send')exportBs();
+    else if(act==='bs-load'){const i=$('#bsIn');i.value='';i.click()}
+    else if(act==='tr-setup')openTrSetup();
+    else if(act==='tr-run')translateLv(false);
+    else if(act==='tr-pack'){const i=$('#packIn');i.value='';i.click()}
+    else if(act==='goto-regie'){S.tab='auswertung';draw();window.scrollTo(0,0)}
+    else if(act==='shortcut')saveShortcut();
+    else if(act==='copylink'){
+      try{navigator.clipboard.writeText(APP_URL).then(()=>toast(t('Link kopiert')),()=>toast(APP_URL))}catch(e2){toast(APP_URL)}
+    }
+  });
+  $('#sheet').addEventListener('click',e=>{
+    const x=e.target.closest('[data-close]');
+    if(sh&&sh.kind==='skizze'){if(x)sketchClose();return}
+    if(sh&&sh.kind==='regie'){if(x)closeSheet();return}
+    if(e.target.id==='sheet'||x)closeSheet();
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh){if(sh.kind==='skizze')sketchClose();else closeSheet()}});
+}
+
+/* ---------- Start ---------- */
+async function init(){
+  bindUi();render();
+  let db=null;
+  S.assetsChecked=!(window.claude&&typeof window.claude.use==='function');
+  if(window.claude&&typeof window.claude.use==='function'){
+    try{db=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))])}catch(e){db=null}
+    window.claude.use('downloads').then(d=>{S.dl=d||null;render()}).catch(()=>{});
+    window.claude.use('assets').then(a=>{S.assets=a||null;S.assetsChecked=true;render()}).catch(()=>{S.assetsChecked=true;render()});
+  }
+  store=db?dbStore(db):localStore();S.mode=db?'db':'local';
+  const bad=()=>{S.slow=true;render()};
+  store.sub('baustellen',(d,c,err)=>{if(err||!d){bad();return}if(c&&!d.length)return;S.baustellen=d;S.ready.b=true;render()});
+  store.sub('eintraege',(d,c,err)=>{if(err||!d){bad();return}if(c&&!d.length)return;S.eintraege=d;S.ready.e=true;render()});
+  store.sub('lv',(d,c,err)=>{if(err||!d)return;S.lv=d;render()});
+  store.sub('skizzen',(d,c,err)=>{if(err||!d)return;S.skizzen=d;render()});
+  store.sub('regie',(d,c,err)=>{if(err||!d)return;S.regie=d;render()});
+  store.sub('stamm',(d,c,err)=>{
+    if(err||!d)return;
+    const l=d.find(x=>x.id==='listen')||{};
+    S.stamm={mitarbeiter:l.mitarbeiter||[],maschinen:l.maschinen||[],material:l.material||[]};
+    render();
+  });
+  setTimeout(()=>{if(!allReady()){S.slow=true;render()}},10000);
+}
+init();
+})();
+</script>
+
+</body></html>
