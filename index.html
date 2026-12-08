@@ -180,6 +180,7 @@ main .actions{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 <div class="toast" id="toast" role="status" hidden></div>
 <input type="file" id="photoIn" accept="image/*" multiple hidden>
 <input type="file" id="bsIn" accept=".json,application/json" hidden>
+<input type="file" id="packIn" accept=".zip,application/zip" hidden>
 
 <script>(function(){
   var DB='baustellenbuch-offline',cache={},urls={},subs={},idb=null,ready=null;
@@ -534,7 +535,9 @@ function t(s,o){
   return r;
 }
 const langDE=e=>LANGDE[(e&&e.lang)||'de']||e.lang;
-const noteDE=(e,k)=>{const v=e[k]||'';return v&&e.lang&&e.lang!=='de'&&LANGDE[e.lang]?v+' ['+LANGDE[e.lang]+']':v};
+/* Fremdsprachige Freitexte werden im Bericht markiert, damit das Büro sie später ins Deutsche übersetzen kann. */
+const noteDE=(e,k)=>{const v=e[k]||'';return v&&e.lang&&e.lang!=='de'&&LANGDE[e.lang]?'\uE000'+e.lang+'\uE001'+v+'\uE002':v};
+const trMark=s=>String(s).replace(/\uE000(\w+)\uE001([^\uE002]*)\uE002/g,(m,l,v)=>'<span class="tr" data-l="'+l+'">'+v+'</span> <span class="trl">['+(LANGDE[l]||l)+']</span>');
 
 
 /* ---------- Stammdaten ---------- */
@@ -777,7 +780,8 @@ function auswertung(bs){
   h+='<h2 class="sec">'+t('Büro')+'</h2><div class="actions">'+
     '<button type="button" class="btn" data-act="bs-send">'+t('Baustelle an Mitarbeiter senden')+'</button>'+
     '<button type="button" class="btn" data-act="bs-load">'+t('Baustelle aus Datei laden')+'</button>'+
-    '<button type="button" class="btn" data-act="tr-setup">Übersetzer einrichten'+(trCfg().key?' ✓':'')+'</button></div>';
+    '<button type="button" class="btn" data-act="tr-setup">Übersetzer einrichten'+(trCfg().key?' ✓':'')+'</button>'+
+    (trCfg().key?'<button type="button" class="btn" data-act="tr-pack"'+(S.busyTrPack?' disabled':'')+'>'+(S.busyTrPack?'Paket wird übersetzt …':'Mitarbeiter-Paket ins Deutsche übersetzen')+'</button>':'')+'</div>';
   return h;
 }
 
@@ -906,12 +910,113 @@ async function translateLv(quiet){
   }catch(e){toast(String(e&&e.message)==='nokey'?'Kein Übersetzer-Schlüssel eingetragen.':'Übersetzung fehlgeschlagen. Bitte Schlüssel, Region und Internet prüfen.')}
   finally{S.busyTr=false;draw()}
 }
+/* ---------- Mitarbeiter-Paket ins Deutsche übersetzen (nur Büro) ---------- */
+/* Liest das ZIP vom Mitarbeiter, übersetzt fremdsprachige Tätigkeiten/Notizen in den CSV-Dateien und im Bericht
+   und speichert ein neues ZIP „…_DE.zip“. Regieberichte bleiben unverändert, weil sie unterschrieben sind. */
+const TRFROM={ro:'ro',tr:'tr',sq:'sq',sr:'',hr:'hr'};
+const TRCOLS=['Tätigkeit','Notiz'];
+const TRSPAN=/<span class="tr" data-l="(\w+)">([^<]*)<\/span> <span class="trl">\[[^\]<]*\]<\/span>/g;
+const langCode=n=>Object.keys(LANGDE).find(k=>LANGDE[k]===String(n||'').trim())||'';
+const unesc=s=>String(s).replace(/&(amp|lt|gt|quot|#39);/g,(m,x)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[x]));
+async function translateToDE(texts,lang){
+  const c=trCfg();if(!c.key)throw new Error('nokey');
+  const f=TRFROM[lang];
+  const url='https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=de'+(f?'&from='+f:'');
+  const hd={'Content-Type':'application/json','Ocp-Apim-Subscription-Key':c.key};if(c.region)hd['Ocp-Apim-Subscription-Region']=c.region;
+  const out=[];
+  for(let i=0;i<texts.length;i+=25){
+    const res=await fetch(url,{method:'POST',headers:hd,body:JSON.stringify(texts.slice(i,i+25).map(s=>({Text:s})))});
+    if(!res.ok)throw new Error('http '+res.status);
+    (await res.json()).forEach(r=>out.push(((r.translations||[])[0]||{}).text||''));
+  }
+  return out;
+}
+async function readZip(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();
+  let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65600);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true),files=[];let p=dv.getUint32(e+16,true);
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)throw new Error('zip');
+    const method=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+    if(/\/$/.test(name))continue;
+    const st=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(st,st+cs);
+    let data;
+    if(method===0)data=raw.slice();
+    else if(method===8&&typeof DecompressionStream==='function')data=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else throw new Error('zipmethod');
+    files.push({name:name,data:data});
+  }
+  return files;
+}
+function csvParse(s){
+  const rows=[];let row=[],c='',q=false;
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(q){if(ch==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===';'){row.push(c);c=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&s[i+1]==='\n')i++;row.push(c);rows.push(row);row=[];c=''}
+    else c+=ch;
+  }
+  if(c||row.length){row.push(c);rows.push(row)}
+  return rows.filter(r=>!(r.length===1&&r[0]===''));
+}
+async function trPack(file){
+  if(!file||S.busyTrPack)return;
+  if(!trCfg().key){toast('Kein Übersetzer-Schlüssel eingetragen.');return}
+  S.busyTrPack=true;draw();toast('Paket wird übersetzt …');
+  try{
+    let files;
+    try{files=await readZip(await file.arrayBuffer())}catch(e){toast('Das ist kein Paket aus dem Baustellenbuch (ZIP-Datei).');return}
+    const dec=new TextDecoder(),enc=new TextEncoder(),jobs=new Map(),csvs=[],htmls=[];
+    const need=(l,v)=>{if(!l||l==='de'||!v||!String(v).trim())return;if(!jobs.has(l))jobs.set(l,new Set());jobs.get(l).add(v)};
+    const csvCols=h=>h.map((x,i)=>TRCOLS.indexOf(x)>=0?i:-1).filter(i=>i>=0);
+    files.forEach(f=>{
+      const low=f.name.toLowerCase();
+      if(low.endsWith('.csv')){
+        const rows=csvParse(dec.decode(f.data).replace(/^﻿/,'')),h=rows[0]||[],li=h.indexOf('Eingabesprache');
+        if(li<0)return;
+        const cols=csvCols(h);if(!cols.length)return;
+        csvs.push({f:f,rows:rows,li:li,cols:cols});
+        rows.slice(1).forEach(r=>{const l=langCode(r[li]);cols.forEach(i=>need(l,r[i]))});
+      }else if(low.endsWith('.html')&&!/(^|\/)regieberichte\//i.test(f.name)){
+        const s=dec.decode(f.data);htmls.push({f:f,s:s});
+        s.replace(TRSPAN,(m,l,v)=>{need(l,unesc(v));return m});
+      }
+    });
+    if(!jobs.size){toast('Im Paket sind keine fremdsprachigen Texte.');return}
+    const dict=new Map();let n=0;
+    for(const [l,set] of jobs){const arr=Array.from(set),r=await translateToDE(arr,l);arr.forEach((v,i)=>{if(r[i])dict.set(l+'\u0001'+v,r[i])});n+=arr.length}
+    csvs.forEach(x=>{
+      const out=x.rows.map((r,ri)=>{
+        const o=[],l=ri?langCode(r[x.li]):'';
+        r.forEach((c,i)=>{
+          if(x.cols.indexOf(i)<0){o.push(c);return}
+          if(!ri){o.push(c+' (Deutsch)',c+' (Original)');return}
+          const d=l&&l!=='de'&&c?dict.get(l+'\u0001'+c):'';
+          o.push(d||c,d?c:'');
+        });
+        return o;
+      });
+      x.f.data=enc.encode('﻿'+out.map(r=>r.map(csvEsc).join(';')).join('\r\n'));
+    });
+    htmls.forEach(x=>{
+      x.f.data=enc.encode(x.s.replace(TRSPAN,(m,l,v)=>{const d=dict.get(l+'\u0001'+unesc(v));return d?'<b>'+esc(d)+'</b> <span class="trl">(Original '+esc(LANGDE[l]||l)+': '+v+')</span>':m}));
+    });
+    const blob=makeZip(files),name=String(file.name||'Paket.zip').replace(/\.zip$/i,'')+'_DE.zip';
+    if(S.dl)await S.dl.save({filename:name,data:blob});else await shareOrSave(name,blob,'application/zip');
+    toast(n+' Texte übersetzt. Neue Datei: '+name);
+  }catch(e){toast(String(e&&e.message)==='nokey'?'Kein Übersetzer-Schlüssel eingetragen.':'Übersetzung fehlgeschlagen. Bitte Schlüssel, Region und Internet prüfen.')}
+  finally{S.busyTrPack=false;draw()}
+}
 function openTrSetup(){
   if(sh)closeSheet();
   sh={kind:'tr',busy:false};lastFocus=document.activeElement;
   const c=trCfg(),p=$('#panel');
   p.innerHTML='<div class="phead"><h2>Übersetzer</h2><button type="button" class="icon-btn x" data-close aria-label="Schließen">×</button></div>'+
-    '<form class="f" id="frm" novalidate><p class="muted" style="margin:0">Übersetzt die LV-Kurztexte automatisch in Rumänisch, Türkisch, Albanisch, Serbisch und Kroatisch. Benötigt einen Schlüssel von Microsoft Translator (Azure, Tarif F0 kostenlos). Nur auf dem Büro-Gerät eintragen. Der Schlüssel bleibt in diesem Browser und kommt nicht in die Dateien für die Mitarbeiter.</p>'+
+    '<form class="f" id="frm" novalidate><p class="muted" style="margin:0">Übersetzt die LV-Kurztexte automatisch in Rumänisch, Türkisch, Albanisch, Serbisch und Kroatisch. Umgekehrt übersetzt „Mitarbeiter-Paket ins Deutsche übersetzen“ die Tätigkeiten und Notizen, die Mitarbeiter in ihrer Sprache geschrieben haben, ins Deutsche; der Originaltext bleibt daneben stehen. Benötigt einen Schlüssel von Microsoft Translator (Azure, Tarif F0 kostenlos). Nur auf dem Büro-Gerät eintragen. Der Schlüssel bleibt in diesem Browser und kommt nicht in die Dateien für die Mitarbeiter.</p>'+
     '<div class="fld"><label class="lab" for="f-trkey">Schlüssel</label><input id="f-trkey" type="password" autocomplete="off" value="'+esc(c.key)+'"></div>'+
     '<div class="fld"><label class="lab" for="f-trreg">Region</label><input id="f-trreg" placeholder="z. B. westeurope" autocomplete="off" value="'+esc(c.region)+'"></div>'+
     '<div class="actions"><button type="submit" class="btn primary">Speichern</button></div></form>';
@@ -941,7 +1046,7 @@ function regieView(bs){
 function regieTables(list,de){
   const L=de?(s=>s):t;
   const H=list.filter(e=>e.typ==='stunden'),M=list.filter(e=>e.typ==='maschine'),A=list.filter(e=>e.typ==='aufmass');
-  const tb=(head,rows)=>'<table class="rtbl"><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  const tb=(head,rows)=>'<table class="rtbl"><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+trMark(esc(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
   let h='';
   if(H.length)h+='<h3>'+esc(L('Stunden'))+'</h3>'+tb([L('Person'),L('Von'),L('Bis'),L('Pause'),L('Std'),L('Tätigkeit')],H.map(e=>[e.person,e.von,e.bis,String(e.pause||0),fmt(e.std),actText(e,de)]))+'<p>'+esc(L('Arbeitsstunden'))+': <b>'+fmt(sumStd(H))+' '+esc(L('Std'))+'</b></p>';
   if(M.length)h+='<h3>'+esc(L('Maschinen'))+'</h3>'+tb([L('Maschine'),L('Std'),L('Fahrer'),L('Notiz')],M.map(e=>[de?e.maschine:t(e.maschine),fmt(e.std),e.fahrer||'',de?noteDE(e,'notiz'):(e.notiz||'')]));
@@ -950,7 +1055,7 @@ function regieTables(list,de){
 }
 const regieName=r=>{const d=new Date(r.signedAt||Date.now());return 'Regiebericht_'+r.datum+'_'+pad(d.getHours())+pad(d.getMinutes())+'_'+(fnSafe(r.name)||'Bauherr')+'.html'};
 function regieDoc(r){
-  const css='body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#1b2228;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:26px 0 8px;border-bottom:2px solid #c23b2e;padding-bottom:4px}h3{font-size:15px;margin:16px 0 6px}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{padding:6px 8px;border-bottom:1px solid #d5dce0;text-align:left;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#566570}.meta{color:#566570}.sig{display:block;max-width:420px;width:100%;border:1px solid #d5dce0}@media print{body{margin:0}}';
+  const css='.trl{color:#566570;font-size:12px}body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#1b2228;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:26px 0 8px;border-bottom:2px solid #c23b2e;padding-bottom:4px}h3{font-size:15px;margin:16px 0 6px}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{padding:6px 8px;border-bottom:1px solid #d5dce0;text-align:left;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#566570}.meta{color:#566570}.sig{display:block;max-width:420px;width:100%;border:1px solid #d5dce0}@media print{body{margin:0}}';
   return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Regiebericht '+esc(r.bsName)+' '+esc(dDE(r.datum))+'</title><style>'+css+'</style></head><body>'+
     '<h1>Regiebericht</h1><p class="meta"><b>'+esc(r.bsName)+'</b>'+(r.auftraggeber?' · Auftraggeber: '+esc(r.auftraggeber):'')+' · Datum: '+esc(dDE(r.datum))+'</p>'+
     regieTables(r.snapshot||[],true)+
@@ -1709,7 +1814,7 @@ async function saveShortcut(){
   catch(e){if(!e||e.code!=='declined')toast(t('Speichern nicht möglich.'))}
 }
 function rTbl(head,rows,num){
-  return '<table><thead><tr>'+head.map((h,i)=>'<th'+(num.indexOf(i)>=0?' class="n"':'')+'>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(num.indexOf(i)>=0?' class="n"':'')+'>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  return '<table><thead><tr>'+head.map((h,i)=>'<th'+(num.indexOf(i)>=0?' class="n"':'')+'>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(num.indexOf(i)>=0?' class="n"':'')+'>'+trMark(esc(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 }
 async function exportReport(){
   const bs=curBs();
@@ -1775,7 +1880,7 @@ async function buildReport(bs){
       b+='<div class="grid">'+figs+'</div>';
       if(miss)toast(t('{n} Foto(s) konnten nicht eingebettet werden.',{n:miss}));
     }
-    const css='body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#1b2228;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:30px 0 8px;border-bottom:2px solid #f2a900;padding-bottom:4px;break-after:avoid}h3{font-size:15px;margin:16px 0 6px;break-after:avoid}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{padding:6px 8px;border-bottom:1px solid #d5dce0;text-align:left;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#566570}.n{text-align:right;white-space:nowrap}.meta{color:#566570}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}figure{margin:0 0 12px;break-inside:avoid}figure img{width:100%;display:block;border:1px solid #d5dce0}figcaption{font-size:12px;color:#566570;padding:4px 0}@media print{body{margin:0}}';
+    const css='.trl{color:#566570;font-size:12px}body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#1b2228;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:30px 0 8px;border-bottom:2px solid #f2a900;padding-bottom:4px;break-after:avoid}h3{font-size:15px;margin:16px 0 6px;break-after:avoid}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{padding:6px 8px;border-bottom:1px solid #d5dce0;text-align:left;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#566570}.n{text-align:right;white-space:nowrap}.meta{color:#566570}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}figure{margin:0 0 12px;break-inside:avoid}figure img{width:100%;display:block;border:1px solid #d5dce0}figcaption{font-size:12px;color:#566570;padding:4px 0}@media print{body{margin:0}}';
     const info=[bs.auftraggeber?'Auftraggeber: '+bs.auftraggeber:'',bs.art?'Art der Arbeit: '+bs.art:'','Erstellt am '+new Date().toLocaleDateString('de-DE')].filter(Boolean).map(esc).join(' · ');
     const RG=S.regie.filter(r=>r.bsId===bs.id).sort((x,y)=>(x.datum||'').localeCompare(y.datum||'')||(x.signedAt||'').localeCompare(y.signedAt||''));
     if(RG.length){
@@ -1829,6 +1934,7 @@ function bindUi(){
   });
   $('#photoIn').addEventListener('change',e=>{addPhotos(e.target.files)});
   $('#bsIn').addEventListener('change',e=>{importBs(e.target.files&&e.target.files[0])});
+  $('#packIn').addEventListener('change',e=>{trPack(e.target.files&&e.target.files[0])});
   $('#main').addEventListener('click',e=>{
     const ck=e.target.closest('[data-chk]');
     if(ck){lvToggle(ck.dataset.chk);return}
@@ -1861,6 +1967,7 @@ function bindUi(){
     else if(act==='bs-load'){const i=$('#bsIn');i.value='';i.click()}
     else if(act==='tr-setup')openTrSetup();
     else if(act==='tr-run')translateLv(false);
+    else if(act==='tr-pack'){const i=$('#packIn');i.value='';i.click()}
     else if(act==='goto-regie'){S.tab='auswertung';draw();window.scrollTo(0,0)}
     else if(act==='shortcut')saveShortcut();
     else if(act==='copylink'){
